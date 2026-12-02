@@ -56,6 +56,12 @@ non_invasive_glucometer_1_0/ppt_exp.pptx
 non_invasive_glucometer_1_0/final_result/animated_ppt.pptx
 
 # ==============================================================================
+# Local Custom Circuit Diagram & Component Spec (Private Hardware Iteration)
+# ==============================================================================
+custom_circuit_diagram.*
+custom_circuit_components.txt
+
+# ==============================================================================
 # Build, Python, Arduino & OS Artifacts
 # ==============================================================================
 __pycache__/

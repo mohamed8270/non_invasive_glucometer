@@ -100,22 +100,21 @@ Before building hardware or collecting training data, **five critical flaws** in
 
 ---
 
-## 4. Recommended Next-Gen Prototype Architecture (V2.5 / V3.0 Roadmap)
+## 4. Recommended Next-Gen Prototype Architecture (V3.0 Custom Standalone Edge-AI)
 
-### Phase 1: Clean Optical + Environmental Data Logger (Hardware)
-- **MCU:** Upgrade to **ESP32-S3 / ESP32** (keep ESP8266 only for initial `ADS1115` I2C bring-up if already on hand).
-- **ADC:** Keep **ADS1115** (16-bit, up to 860 SPS) for high-resolution DC + AC capture, OR use integrated optical AFE (`MAX30102` / `MAX86141` / `AS7265x` Triad 18-channel spectrometer).
-- **Optical Emitters (Multi-Wavelength Transmission + Reflectance):**
-  - `650/660 nm` (Red — blood volume / hemoglobin reference)
-  - `940 nm` (`IR-333A` / `TSAL6200` — first optical window, PPG + baseline)
-  - Optional SWIR upgrade: `1300 nm` / `1450 nm` (water reference) / `1650 nm` (glucose C-H/O-H overtone) + `InGaAs` photodiode (`FGA-10`, already in 1.0 BOM!). Note: `BPW34` silicon sensitivity cuts off above ~1100 nm, whereas `FGA-10` covers 800–1800 nm!
-- **Confounder Sensors:** Contact skin temperature (`MAX30205` or `MLX90614` / thermistor) + Finger clip pressure sensor (`FSR-402` or mechanical spring-stop clip) + Dark light-shielded enclosure (`gla.stl` updated).
-- **Firmware:** Modulate each LED sequentially (Time-Division Multiplexing + Dark-Frame Subtraction) to cancel ambient light and measure clean AC (PPG) + DC (Beer-Lambert attenuation) per wavelength.
+> **Architectural Update (2026-12-02):** The Flutter smartphone app from `2.0` has been **removed** in favor of a **pure standalone hardware architecture** built from custom discrete circuits (no off-the-shelf `MAX30100`/`HW-493` breakout modules). Heavy ML training happens on external PC/cloud resources from anonymized MicroSD/USB logs, while **quantized small-model inference runs locally on the hardware**. Local schematic (`custom_circuit_diagram.svg`) and component spec (`custom_circuit_components.txt`) are maintained in the root directory and gitignored.
 
-### Phase 2: Clinical-Grade Dataset & Preprocessing Pipeline (Python)
-- Collect paired **Optical Multi-Wavelength Waveforms + Confounders + Fingerstick Reference (ISO-certified glucometer)** across fasting, post-prandial, and OGTT-like swings across diverse volunteers (anonymized IDs only, NEVER commit names to Git).
-- Signal Processing: Dark-frame subtraction -> Wavelet/Bandpass denoising (0.5–10 Hz AC PPG + DC baseline) -> Beer-Lambert log-ratios ($\ln(I_{\lambda_1}/I_{\lambda_2})$), perfusion index ($AC/DC$), second-derivative PPG features, and skin temp normalization.
-- Modeling: Compare **XGBoost / LightGBM / Huber Regression** vs **1D-CNN / CNN-GRU** strictly under **Leave-One-Subject-Out (LOSO)** validation + **Clarke Error Grid** plotting.
+### Phase 1: Unified Custom Discrete Hardware (V3.0 Schematic)
+- **Power & Isolation:** USB-C + `TP4056` Li-Po charger -> `AP2112K-3.3` digital rail (`VDD_3V3`) + isolated `MCP1700-3.3` LC-filtered analog rail (`AVDD_3V3`) + buffered `1.65 V` virtual ground (`MCP6002` U1B).
+- **Custom 3-Wavelength Constant-Current Emitters (TDM):** `660 nm` Red + `940 nm` (`IR-333A`/`TSAL6200`) + `1450 nm` SWIR LEDs, each driven by a discrete **2-transistor constant-current sink (`2N2222A` + `BC547`)** modulated via `ESP32-S3` GPIOs with dark slots for digital lock-in ambient rejection.
+- **Custom Dual-Band Photodiode AFE:** `BPW34` (Si, `400–1100 nm`) + `FGA-10` (InGaAs, `800–1800 nm`) in zero-bias photovoltaic mode -> `MCP6002` TIAs (`47 pF` feedback) + Stage-2 `3.39 kHz` anti-aliasing buffers -> bare `ADS1115IDGS` 16-bit ADC (`860 SPS`, hardware `ALERT/RDY` IRQ).
+- **Confounder Sensors:** `FSR-402` contact force buffer (prevents capillary blanching) + `10 kΩ` NTC skin-temperature thermistor bridge.
+- **Standalone Compute & UI:** `ESP32-S3-WROOM-1` (dual-core 240 MHz + Vector SIMD) + `1.3"` I2C OLED (`SH1106`) + tactile buttons + buzzer + `MicroSD` logger + native USB-C.
 
-### Phase 3: Community Screening Prototype & Companion App
-- **Flutter Mobile App** (or local web dashboard) receiving BLE/Wi-Fi telemetry from ESP32, running quantized **TFLite / ONNX** inference locally, displaying **Signal Quality Index (SQI)** before accepting a reading, and clearly labeling the prototype as **Research / Community Screening Only (not a replacement for medical diagnosis or insulin dosing)** per FDA/CDSCO safety guidance.
+### Phase 2: External Training & Clinical-Grade Validation Pipeline (Python)
+- Export anonymized paired **TDM Multi-Wavelength Waveforms + Force/Temp + Fingerstick Reference** via MicroSD/USB-C (never commit real names).
+- Signal Processing: Dark-frame subtraction -> demultiplexed `~83 Hz`/wavelength streams -> digital 0.5–10 Hz AC PPG + DC baseline -> Beer-Lambert log-ratios ($\ln(I_{\lambda_1}/I_{\lambda_2})$), perfusion index ($AC/DC$), second-derivative PPG features, force/temp normalization.
+- External Training & Validation: Train **XGBoost/LightGBM** or compact **1D-CNN/PINN** strictly under **Leave-One-Subject-Out (LOSO)** validation + **Clarke Error Grid** & **ISO 15197** checks, then export quantized `int8` TFLite Micro or C decision-tree headers back to `ESP32-S3` flash.
+
+### Phase 3: Standalone Community Checkup Prototype
+- `ESP32-S3` runs local inference (`<10 s` checkup), enforces a Signal Quality Index (`SQI`) & pressure gate before accepting readings, supports few-shot personal bias stored in NVS Flash, and displays **"SCREENING USE ONLY — NOT FOR INSULIN DOSING"** on the OLED per FDA/CDSCO guidance.
