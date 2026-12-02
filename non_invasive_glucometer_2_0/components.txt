@@ -1,0 +1,11 @@
+1) Microcontroller - ESP32 Dev Board (38-pin or 30-pin)
+2) ADC Module - ADS1115 (16-bit) 
+3) Op Amp - MCP6002 (Dip-8)
+4) Photodiode - BPW34
+5) Laser - 650nm Red Laser Module (5V)
+6) Polarizers - Linear Polarizer Film/Sheet
+7) Resistors - 10kΩ * 4 (qtn)
+8) Resistor - 100kΩ or 1MΩ (any one) * 4 (qtn)
+9) Capacitor - 2.2 n & 1.1 n * 4 qtn
+10) 9V Battery + Connector
+11) Buck converter (12V to 3.3V/5V/12V Multi-Output DC-DC Converter Power Module)

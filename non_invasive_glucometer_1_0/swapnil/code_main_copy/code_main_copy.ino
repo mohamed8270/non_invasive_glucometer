@@ -1,0 +1,86 @@
+// include the library code:
+#include <LiquidCrystal.h>
+#include <PulseSensorPlayground.h>
+// initialize the library by associating any needed LCD interface pin
+// with the arduino pin number it is connected to
+int contrast=6;
+
+double vals[9];
+
+double sensorValue, g, v;
+
+LiquidCrystal lcd(13, 12, 11, 10, 9, 8);
+
+PulseSensorPlayground pulseSensor;
+
+void setup() {
+  Serial.begin(9600);
+  analogWrite(6, contrast);
+
+  // set up the LCD's number of columns and rows:
+  lcd.begin(16, 2);
+  lcd.setCursor(0,0);
+  lcd.print("GlucoQ");
+  delay(1500);
+
+  Serial.print("GlucoQ");
+  lcd.clear();
+  lcd.print("Insert finger:");
+  delay(5000);
+  lcd.clear();
+
+  Serial.println(" Insert finger:");
+
+
+
+  // Print a message to the LCD.
+}
+
+void loop() {
+  // set the cursor to column 0, line 1
+  // (note: line 1 is the second row, since counting begins with 0):
+  float GL = pulseSensor.getBeatsPerMinute(); 
+  lcd.print("Calculating...");
+
+  Serial.println("Calculating...");
+  
+  
+
+  for(int i=0; i<10;i++){
+     pulseSensor.sawStartOfBeat();
+     //Serial.println(g);
+     vals[i] = g;
+     delay(1000);
+  
+  }
+ int sum = 0;
+
+ for (int j=0;j<10;j++){
+   
+   sum += vals[j];
+ }
+
+ lcd.clear();
+ float avg = sum/10;
+ round(avg);
+ //avg=int(avg)
+
+
+
+
+  
+  
+  lcd.print(avg);
+  lcd.print(" mg/dl");
+  delay(10000);
+  lcd.clear();
+  Serial.println(avg);
+  delay(1000);
+  lcd.print("Reset Device!");
+  delay(10000);
+  lcd.clear();
+  lcd.setCursor(0, 1);
+
+}
+
+

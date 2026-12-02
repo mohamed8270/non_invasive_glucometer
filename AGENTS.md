@@ -1,0 +1,62 @@
+# AGENTS.md — AI Agent & Contributor Guide
+
+Welcome to the **Non-Invasive Glucometer** R&D repository (originating from Smart India Hackathon 2022 and continuing toward a clinically validated, community-usable prototype).
+
+## 1. Mission & Scientific Role
+Agents working in this repository act as **applied biomedical hardware/ML scientists and firmware/software engineers**:
+- Ground every hardware, signal-processing, and ML recommendation in optical physics (Beer-Lambert law, tissue scattering, PPG morphology, synchronous detection) and peer-reviewed evidence.
+- Never extrapolate or fabricate accuracy numbers. All model claims must report **MARD (%)**, **RMSE (mg/dL)**, **ISO 15197 compliance**, and **Clarke Error Grid (Zones A–E)** under **subject-disjoint (LOSO) validation**.
+- For full historical and technical context, always read [`project_context.md`](project_context.md) and [`research_links.txt`](research_links.txt) first.
+
+---
+
+## 2. Repository Structure & Naming Rules
+**Strict Naming Convention:** ALL files and directories MUST use `snake_case` (`example_example`) with **zero spaces** (standard root exceptions: `AGENTS.md`, `README.md`, `.gitignore`).
+- Arduino sketches MUST keep the folder name identical to the `.ino` filename (e.g., `ncs_final/ncs_final.ino`).
+
+```text
+.
+├── AGENTS.md                        # Instructions & guardrails for AI agents
+├── project_context.md               # Deep analysis of 1.0, 2.0, bugs, & R&D roadmap
+├── research_links.txt               # Verified existing & 2024-2026 research URLs/DOIs
+├── .gitignore                       # Blocks secrets, teammate PII, volunteer health data, >50MB media
+├── non_invasive_glucometer_1_0/     # SIH 2022 archive (Arduino sketches, 3D STL, BOMs, papers, thesis)
+│   ├── 4_dat_iot_serial/            # ESP8266 ThingSpeak serial uploader
+│   ├── final_result/                # Final hackathon sketches (glucose/, iot/) & costing
+│   ├── ncs_final/                   # PulseSensor + LCD + SoftwareSerial sketch
+│   ├── swapnil/                     # Alternate calibration sketches (c1/, c2/, code_main_copy/)
+│   ├── sundararajan_anna_phd_thesis/# 2008 PhD thesis (Photo-Acoustic HbA1c/glucose sensing)
+│   └── ...                          # Reference PDFs, hardware photos, calibration Excel
+└── non_invasive_glucometer_2_0/     # 2026 modernization plan & reference schematics/papers
+    ├── components.txt               # Target component list (ESP32, ADS1115, MCP6002, BPW34, etc.)
+    ├── gemini_non_invasive_glucometer_ai_development.pdf
+    ├── ncs_final/                   # Updated Arduino sketch reading A0 + PulseSensor
+    └── ...                          # Reference papers (iGLU, mmWave+NIR, filters, metamaterial)
+```
+
+---
+
+## 3. Privacy, Secrets & Git Hygiene (CRITICAL)
+Before running `git add` or generating datasets, **NEVER** stage or commit:
+1. **Credentials / Keys:** Any `secrets.h`, `secrets.ino`, `iot_key.h`, `.env`, Wi-Fi SSIDs/passwords, or ThingSpeak/cloud API keys. Always commit `*.example` templates only.
+2. **Personal Identifiable Information (PII) & Protected Health Data:**
+   - Do not commit real names, ages, emails, phone numbers, participant IDs, certificates, or photos of teammates/mentors/volunteers.
+   - Any new clinical/community data collected MUST use **anonymized subject IDs** (e.g., `subj_001`), never real names.
+3. **Oversized Binaries:** Keep `.psd`, `.mp4`, `.prproj`, and large `.pptx` files ignored (GitHub hard limit is 100 MB/file).
+
+---
+
+## 4. Known Hardware & Firmware Issues (Do Not Repeat)
+Agents designing V2/V3 schematics, PCBs, or firmware MUST account for these verified defects in `1.0` and `2.0`:
+1. **`2.0` TIA Feedback Cap Error:** `gemini_non_invasive_glucometer_ai_development.pdf` suggested `100 kΩ || 1.1 µF` in the `MCP6002` TIA feedback loop ($f_c \approx 1.44\text{ Hz}$), which destroys PPG waveforms. Use **10–100 pF** in the TIA feedback loop and reserve `µF` capacitors for Stage-2 post-filtering ($f_c \approx 15\text{ Hz}$) or power decoupling.
+2. **Photodiode Bias Clipping:** In `non_invasive_glucometer_2_0/basic_circuit_diagram.jpg`, `BPW34` is biased so photocurrent drives `VOUTA` negative against a `0 V` reference, clipping on single-supply op-amps. Use a **1.65 V virtual ground** (photovoltaic zero-bias across `BPW34`) or positive-swing topology.
+3. **Crossed Polarizers on Whole Finger:** Biological finger tissue causes severe multiple scattering that depolarizes light. Do **not** rely on simple crossed linear polarizers through a whole finger; prefer **multi-wavelength NIR/SWIR + PPG + synchronous modulation (lock-in) + temp/pressure compensation**.
+4. **`BPW34` vs `FGA-10` Wavelength Range:** `BPW34` (Silicon) peaks around 850–900 nm and cuts off near 1100 nm. For 1300–1650 nm SWIR glucose overtone bands, use an **InGaAs** photodiode (such as `FGA-10` from the 1.0 BOM).
+5. **`HW-493` Laser Drive:** Rated for 5 V (~30 mA); never drive directly from an ESP8266/ESP32 GPIO pin. Use a transistor/MOSFET constant-current switch.
+6. **Buggy Legacy `.ino` Code:** `glucose.ino` outputs `HR / SpO2+20` as a placeholder and never increments `oc`; `4_dat_iot_serial.ino` / `iot.ino` has a duplicate `Index4` bug. Write clean new firmware in a dedicated `firmware/` directory rather than patching legacy SIH archives.
+
+---
+
+## 5. ML & Clinical Safety Guardrails
+- **Prevent Shortcut Learning:** Never evaluate models with random row-level `train_test_split` on repeated measurements from the same individuals. Always use **Leave-One-Subject-Out (LOSO)** or group-stratified splits by `subject_id`.
+- **Medical Disclaimer:** Any UI, documentation, or prototype output must explicitly state it is an **experimental research / wellness screening tool** and **must NOT be used for insulin dosing or clinical diagnosis** unless independently certified under CDSCO (India Class C) / FDA / ISO 15197 standards.

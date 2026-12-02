@@ -1,0 +1,114 @@
+# Non-Invasive Glucometer — Master Research & Reference Links
+# Updated: 2026-12-02
+# ==============================================================================
+
+================================================================================
+SECTION 1: EXISTING LINKS EXTRACTED FROM PROJECT FILES (1.0 & 2.0)
+================================================================================
+
+--- Project Demo Videos (SIH 2022 - Quantum Hexagons) ---
+[youtube_upload.docx / bom_forms] https://youtu.be/nACbnh5TZto
+[youtube_upload.docx / bom_forms] https://youtu.be/p6VWJaE7QkM
+
+--- Peer-Reviewed Papers & DOIs Already in Repository ---
+[doc_non_invasive.pdf - Jain, Maddila, Joshi 2019: NIR + Huber Regression]
+  https://doi.org/10.1007/s11082-019-1766-3
+  https://www.researchgate.net/publication/330922992_A_precise_non-invasive_blood_glucose_measurement_system_using_NIR_spectroscopy_and_Huber%27s_regression_model
+  https://www.andor.oxinst.com/learning/view/article/spectral-response-of-glucose
+
+[iomt_glu.pdf - Jain, Pancholi, Joshi 2019: iGLU 940nm IoMT System]
+  (IEEE iSES 2019 DOI: 10.1109/iSES47678.2019.00034)
+  https://doi.org/10.1109/iSES47678.2019.00034
+
+[arduino_method.pdf - Daarani & Kavithamani: 940nm NIR + Arduino Due]
+  http://dx.doi.org/10.21172/1.IRES.19
+
+[raspberry_pi_method.pdf - Alarcon-Paredes et al. 2019: RPi Zero + Laser + ANN]
+  http://dx.doi.org/10.3390/app9153046
+  https://www.mdpi.com/2076-3417/9/15/3046
+
+[filters_and_noise_cancellation_glu.pdf - Prawiroredjo et al. 2019: 1450nm TIA + Notch/LPF]
+  https://doi.org/10.1088/1757-899X/532/1/012010
+
+[rf_and_nir_mm_wave_glu.pdf - Cano-Garcia et al. 2021: 37-39 GHz mmWave + 900-1800nm NIR]
+  https://doi.org/10.3390/s21093275
+  https://arxiv.org/pdf/2101.08996.pdf
+
+[non_invasive_blood_glucose_level_monitoring_for_enhancement_using_ml.pdf - Hajjaj et al. 2022]
+  https://www.researchgate.net/publication/360289594_Non-Invasive_Blood_Glucose_Level_Monitoring_for_Enhancement_using_ML
+  https://github.com/suetAndTie/ClarkeErrorGrid
+  https://journals.sagepub.com/doi/full/10.1177/1932296814539590
+  https://www.ncbi.nlm.nih.gov/pubmed/30418471
+
+[gemini_non_invasive_glucometer_ai_development.pdf - 2.0 Planning Thread]
+  https://gemini.google.com/app/88c433c90c06ebdf
+
+--- Key Secondary Citations Found Inside Repository Papers ---
+[Clarke / Surveillance Error Grid & Glucose Spectroscopy Classics]
+  https://doi.org/10.1109/JSEN.2020.2984779
+  https://doi.org/10.1109/TMTT.2014.2365019
+  https://doi.org/10.1126/sciadv.aba5320
+  https://doi.org/10.1126/sciadv.abd0199
+  https://doi.org/10.1364/BOE.9.000289
+  https://doi.org/10.1038/s41598-017-06926-1
+  https://doi.org/10.1177/1932296818763457
+  https://doi.org/10.3390/s18113850
+  https://doi.org/10.3390/s20051251
+  https://doi.org/10.3390/electronics7090183
+  https://doi.org/10.1117/1.JBO.23.4.047001
+  https://doi.org/10.1088/0957-0233/26/12/125701
+  https://iopscience.iop.org/article/10.1088/1361-6501/aa87e4
+  https://iopscience.iop.org/article/10.1088/1758-5090/aa5cc9
+  https://iopscience.iop.org/article/10.1088/0960-1317/23/5/055020
+
+--- Firmware, Cloud & Component Links from 1.0 Docs ---
+  https://github.com/esp8266/Arduino
+  https://www.thingspeak.com
+  https://www.mathworks.com/help/thingspeak/index.html
+  https://flask.palletsprojects.com
+  https://www.who.int/news-room/fact-sheets/detail/diabetes
+  https://components101.com/microcontrollers/atmega328p-pinout-features-datasheet
+  https://www.digikey.bg/en/products/detail/everlight-electronics-co-ltd/PD204-6B/2675630
+  https://robu.in/product-category/sensor/ir-and-pir-sensor/
+
+
+================================================================================
+SECTION 2: NEW 2024-2026 SCIENTIFIC RESEARCH & CLINICAL STANDARDS (ADDED 2026-12-02)
+================================================================================
+
+--- Multi-Wavelength NIR + PPG + Deep Learning (2024-2026 Breakthroughs) ---
+[T. Li et al., IEEE Trans. Biomedical & Health Informatics, 2025]
+  Improvement of Non-Invasive Glucose Estimation Accuracy Through Multi-Wavelength PPG
+  (Vis-NIR >1000nm + Temp/Humidity + Attention NN; ISO 15197 / Parkes Zone A)
+  https://doi.org/10.1109/JBHI.2025.3556666
+
+[IEEE Trans. Human-Machine Systems, 2025]
+  Noninvasive Blood Glucose Monitoring System Based on Deep Learning and Multiwavelength NIR
+  (810 nm, 860 nm, 940 nm portable finger gripper + CNN-LSTM)
+  https://doi.org/10.1109/THMS.2025.3579000
+
+[K. Du et al., IEEE J. Biomedical & Health Informatics, 2024/2025]
+  A Non-Invasive Blood Glucose Detection System Based on PPG With Multiple NIR Sensors
+  https://doi.org/10.1109/JBHI.2024.3443317
+
+[Open-Source Multi-Wavelength (660 nm + 940 nm) Non-Invasive Blood Glucose System, PMC 2025]
+  Clinical validation against venous plasma glucose & ISO 15197:2015 / Clarke Zone A
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC12753677/
+
+[J. Kim et al., Biosensors, 2025]
+  Noninvasive Continuous Glucose Monitoring Using Multimodal NIR, Temperature, and Pressure Signals on the Earlobe (MW-SE-NIRS)
+  https://doi.org/10.3390/bios15070406
+
+[Z. Zhang et al., arXiv, 2026]
+  Non-invasive Blood Glucose Estimation from Wearable Physiological Signals (Dynamic Incremental Learning + Uncertainty Quantification)
+  https://doi.org/10.48550/arXiv.2607.04414
+
+--- ML Reproducibility, Shortcut Learning & Regulatory Safety ---
+[Syed Saim Ahmed & Norbert Noury, MDPI Sensors 2026, 26(20), 6572]
+  Non-Invasive Blood Glucose Monitoring Using Machine Learning and Optical Approaches:
+  A Systematic Literature Review and a Proposed Framework for Reproducible and Clinically Reliable Research
+  https://doi.org/10.3390/s26206572
+
+[U.S. FDA Medical Devices Safety Communications (Feb 2024 Alert)]
+  "Do Not Use Smartwatches or Smart Rings to Measure Blood Glucose Levels"
+  https://www.fda.gov/medical-devices/safety-communications

@@ -1,0 +1,69 @@
+# ==============================================================================
+# Secrets, Wi-Fi Credentials & IoT API Keys
+# ==============================================================================
+**/secrets.h
+**/secrets.ino
+**/iot_key.h
+.env
+*.key
+*.pem
+
+# ==============================================================================
+# Teammates, Mentors & Volunteers Personal Data (PII / Medical Readings)
+# ==============================================================================
+# Registration, BOMs with emails/phones, certificates, participant ID cards
+non_invasive_glucometer_1_0/18372_quantum_hexagons_bom.docx
+non_invasive_glucometer_1_0/18372_quantum_hexagons_bom.pdf
+non_invasive_glucometer_1_0/sih_2022_bom_form.docx
+non_invasive_glucometer_1_0/participant_card.pdf
+non_invasive_glucometer_1_0/sih_certificate.jpg
+non_invasive_glucometer_1_0/sih_cretficate.pdf
+non_invasive_glucometer_1_0/nomination_quantum_hexagons.pdf
+non_invasive_glucometer_1_0/quantum_hexagons_3ece.pptx
+non_invasive_glucometer_1_0/final_result/quantum_ppt.pptx
+
+# Volunteer spreadsheets containing names, ages, and personal glucose readings
+non_invasive_glucometer_1_0/datasheet_29_8_22.xlsx
+non_invasive_glucometer_1_0/error.xlsx
+non_invasive_glucometer_1_0/sugar_value.xlsx
+
+# Photos, standees, and videos featuring teammates, mentors, evaluators, volunteers
+non_invasive_glucometer_1_0/sih_grp_2.jpg
+non_invasive_glucometer_1_0/sih_grp_photo.jpg
+non_invasive_glucometer_1_0/sih_photo.jpg
+non_invasive_glucometer_1_0/sih1.jpg
+non_invasive_glucometer_1_0/sih2.jpg
+non_invasive_glucometer_1_0/sih2.psd
+non_invasive_glucometer_1_0/sihp2.jpg
+non_invasive_glucometer_1_0/final_stantlee.jpg
+non_invasive_glucometer_1_0/grand_final_stantlee.ai
+non_invasive_glucometer_1_0/grand_final_stantlee.jpg
+non_invasive_glucometer_1_0/stantlee_01.jpg
+non_invasive_glucometer_1_0/final_result/standee.jpeg
+non_invasive_glucometer_1_0/final_result/with_evaluators.jpeg
+non_invasive_glucometer_1_0/final_result/with_evaluators_2.jpeg
+non_invasive_glucometer_1_0/final_result/with_evaluators_3.jpeg
+non_invasive_glucometer_1_0/final_result/with_volunteers1.jpeg
+non_invasive_glucometer_1_0/final_result/sih2.jpg
+
+# ==============================================================================
+# Oversized Media & Binary Design Sources (GitHub 100 MB limit / bloat)
+# ==============================================================================
+*.psd
+*.mp4
+*.prproj
+non_invasive_glucometer_1_0/ppt_exp.pptx
+non_invasive_glucometer_1_0/final_result/animated_ppt.pptx
+
+# ==============================================================================
+# Build, Python, Arduino & OS Artifacts
+# ==============================================================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.log
+.DS_Store
+Thumbs.db

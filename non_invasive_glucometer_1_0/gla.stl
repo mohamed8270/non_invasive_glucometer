@@ -1,0 +1,226 @@
+solid AssimpScene
+ facet normal 0 0 1
+  outer loop
+  vertex -2.4230533 0 1.6050761
+  vertex 3.4824584 0 1.6050761
+  vertex -2.4230533 1.968504 1.6050761
+  endloop
+ endfacet
+
+ facet normal 0 0 1
+  outer loop
+  vertex -2.4230533 1.968504 1.6050761
+  vertex 3.4824584 0 1.6050761
+  vertex 3.4824584 1.968504 1.6050761
+  endloop
+ endfacet
+
+ facet normal 1 0 0
+  outer loop
+  vertex 3.4824584 0 1.6050761
+  vertex 3.4824584 0 -5.0878372
+  vertex 3.4824584 1.968504 1.6050761
+  endloop
+ endfacet
+
+ facet normal 1 0 0
+  outer loop
+  vertex 3.4824584 1.968504 1.6050761
+  vertex 3.4824584 0 -5.0878372
+  vertex 3.4824584 1.968504 -5.0878372
+  endloop
+ endfacet
+
+ facet normal 0 0 -1
+  outer loop
+  vertex 3.4824584 0 -5.0878372
+  vertex -2.4230533 0 -5.0878372
+  vertex 3.4824584 1.968504 -5.0878372
+  endloop
+ endfacet
+
+ facet normal 0 0 -1
+  outer loop
+  vertex 3.4824584 1.968504 -5.0878372
+  vertex -2.4230533 0 -5.0878372
+  vertex -2.4230533 1.968504 -5.0878372
+  endloop
+ endfacet
+
+ facet normal -1 0 0
+  outer loop
+  vertex -2.4230533 0 -5.0878372
+  vertex -2.4230533 0 1.6050761
+  vertex -2.4230533 1.968504 -5.0878372
+  endloop
+ endfacet
+
+ facet normal -1 0 0
+  outer loop
+  vertex -2.4230533 1.968504 -5.0878372
+  vertex -2.4230533 0 1.6050761
+  vertex -2.4230533 1.968504 1.6050761
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex 3.4824584 1.968504 1.6050761
+  vertex 3.3375154 1.968504 1.4475958
+  vertex -2.4230533 1.968504 1.6050761
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex -2.4230533 1.968504 1.6050761
+  vertex 3.3375154 1.968504 1.4475958
+  vertex -2.3109283 1.968504 1.4475958
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex -2.4230533 1.968504 1.6050761
+  vertex -2.3109283 1.968504 1.4475958
+  vertex -2.3109283 1.968504 -4.930357
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex 3.4824584 1.968504 1.6050761
+  vertex 3.4824584 1.968504 -5.0878372
+  vertex 3.3375154 1.968504 1.4475958
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex 3.3375154 1.968504 1.4475958
+  vertex 3.4824584 1.968504 -5.0878372
+  vertex 3.3375154 1.968504 -4.930357
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex 3.3375154 1.968504 -4.930357
+  vertex 3.4824584 1.968504 -5.0878372
+  vertex -2.4230533 1.968504 -5.0878372
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex 3.3375154 1.968504 -4.930357
+  vertex -2.4230533 1.968504 -5.0878372
+  vertex -2.3109283 1.968504 -4.930357
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex -2.3109283 1.968504 -4.930357
+  vertex -2.4230533 1.968504 -5.0878372
+  vertex -2.4230533 1.968504 1.6050761
+  endloop
+ endfacet
+
+ facet normal 0 -1 0
+  outer loop
+  vertex -2.4230533 0 1.6050761
+  vertex -2.4230533 0 -5.0878372
+  vertex 3.4824584 0 1.6050761
+  endloop
+ endfacet
+
+ facet normal 0 -1 0
+  outer loop
+  vertex 3.4824584 0 1.6050761
+  vertex -2.4230533 0 -5.0878372
+  vertex 3.4824584 0 -5.0878372
+  endloop
+ endfacet
+
+ facet normal 0 0 1
+  outer loop
+  vertex 3.3375154 1.968504 -4.930357
+  vertex -2.3109283 1.968504 -4.930357
+  vertex 3.3375154 0.15748031 -4.930357
+  endloop
+ endfacet
+
+ facet normal 0 0 1
+  outer loop
+  vertex 3.3375154 0.15748031 -4.930357
+  vertex -2.3109283 1.968504 -4.930357
+  vertex -2.3109283 0.15748031 -4.930357
+  endloop
+ endfacet
+
+ facet normal -1 0 -8.5665359e-17
+  outer loop
+  vertex 3.3375154 1.968504 1.4475958
+  vertex 3.3375154 1.968504 -4.930357
+  vertex 3.3375154 0.15748031 1.4475958
+  endloop
+ endfacet
+
+ facet normal -1 0 -8.5665359e-17
+  outer loop
+  vertex 3.3375154 0.15748031 1.4475958
+  vertex 3.3375154 1.968504 -4.930357
+  vertex 3.3375154 0.15748031 -4.930357
+  endloop
+ endfacet
+
+ facet normal 0 0 -1
+  outer loop
+  vertex -2.3109283 1.968504 1.4475958
+  vertex 3.3375154 1.968504 1.4475958
+  vertex -2.3109283 0.15748031 1.4475958
+  endloop
+ endfacet
+
+ facet normal 0 0 -1
+  outer loop
+  vertex -2.3109283 0.15748031 1.4475958
+  vertex 3.3375154 1.968504 1.4475958
+  vertex 3.3375154 0.15748031 1.4475958
+  endloop
+ endfacet
+
+ facet normal 1 0 -1.2849805e-16
+  outer loop
+  vertex -2.3109283 1.968504 -4.930357
+  vertex -2.3109283 1.968504 1.4475958
+  vertex -2.3109283 0.15748031 -4.930357
+  endloop
+ endfacet
+
+ facet normal 1 0 -1.2849805e-16
+  outer loop
+  vertex -2.3109283 0.15748031 -4.930357
+  vertex -2.3109283 1.968504 1.4475958
+  vertex -2.3109283 0.15748031 1.4475958
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex -2.3109283 0.15748031 -4.930357
+  vertex -2.3109283 0.15748031 1.4475958
+  vertex 3.3375154 0.15748031 -4.930357
+  endloop
+ endfacet
+
+ facet normal 0 1 0
+  outer loop
+  vertex 3.3375154 0.15748031 -4.930357
+  vertex -2.3109283 0.15748031 1.4475958
+  vertex 3.3375154 0.15748031 1.4475958
+  endloop
+ endfacet
+
+endsolidAssimpScene
