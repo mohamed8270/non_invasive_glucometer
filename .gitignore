@@ -71,6 +71,7 @@ __pycache__/
 venv/
 build/
 dist/
+arduino_tools/
 *.log
 .DS_Store
 Thumbs.db
