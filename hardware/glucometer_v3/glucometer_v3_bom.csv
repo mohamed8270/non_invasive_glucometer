@@ -1,29 +1,40 @@
 Ref,Value,Footprint,Lib_Symbol,Use_Case
-J1,USB_C_Receptacle,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,Connector:USB_C_Receptacle_USB2.0_16P,5V power & native USB-C data
+J1,USB_C_Receptacle,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,Connector:USB_C_Receptacle_USB2.0_16P,5V USB-C power & native USB data
+J_BAT,LiPo_3.7V,Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,Connector_Generic:Conn_01x02,3.7V Li-Po battery connector
 U4,TP4056,Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm,Battery_Management:TP4056,1A single-cell Li-Po charger
 R_PROG,1.2k,Resistor_SMD:R_0805_2012Metric,Device:R,TP4056 1A charge current set
-D4,SS14,Diode_SMD:D_SMA,Device:D_Schottky,USB/Battery OR power path
+C_IN,10uF,Capacitor_SMD:C_0805_2012Metric,Device:C,USB VBUS input decoupling
+C_BAT,10uF,Capacitor_SMD:C_0805_2012Metric,Device:C,Li-Po battery decoupling
+D4,SS14,Diode_SMD:D_SMA,Device:D_Schottky,Battery OR-ing Schottky diode
 U5,AP2112K-3.3,Package_TO_SOT_SMD:SOT-23-5,Regulator_Linear:AP2112K-3.3,Digital 3.3V 600mA LDO (VDD_3V3)
+C_DIG1,10uF,Capacitor_SMD:C_0805_2012Metric,Device:C,Digital LDO output bulk cap
 L1,10uH,Inductor_SMD:L_0805_2012Metric,Device:L,LC Pi-filter choke for AVDD
 U6,MCP1700-3.3,Package_TO_SOT_SMD:SOT-23,Regulator_Linear:MCP1700x-330xxTT,Low-noise Analog 3.3V LDO (AVDD_3V3)
-U1,MCP6002,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Amplifier_Operational:MCP6002-xSN,U1B: 1.65V VREF buffer; U1A: FSR buffer
+C_AVDD1,10uF,Capacitor_SMD:C_0805_2012Metric,Device:C,Analog rail bulk decoupling
+C_AVDD2,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,Analog rail HF bypass
+R_STAR,0R,Resistor_SMD:R_0805_2012Metric,Device:R,Single-point AGND-DGND star bridge
+U1,MCP6002,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Amplifier_Operational:MCP6002-xSN,U1B: 1.65V VREF buffer; U1A: FSR force buffer
 R1,10k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,Virtual ground upper divider
 R2,10k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,Virtual ground lower divider
-C1,1uF,Capacitor_SMD:C_0805_2012Metric,Device:C,Virtual ground bypass capacitor
+C1,1uF,Capacitor_SMD:C_0805_2012Metric,Device:C,Virtual ground bulk filter
+C_DEC1,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,U1 supply decoupling
 D1,LED_660nm,LED_THT:LED_D5.0mm,Device:LED,660nm Red emitter (PPG/blood volume)
-Q1,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,660nm drive switch
-Q2,BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547,660nm current-sense clamp
+Q1,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,660nm constant-current drive switch
+Q2,BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547,660nm current-sense feedback BJT
 R3,1k,Resistor_SMD:R_0805_2012Metric,Device:R,Q1 base drive resistor
+R4,10k,Resistor_SMD:R_0805_2012Metric,Device:R,Q1 base pull-down resistor
 R_S1,33R_1%,Resistor_SMD:R_0805_2012Metric,Device:R,660nm 20mA current sense
 D2,LED_940nm_IR333A,LED_THT:LED_D5.0mm,Device:LED,940nm NIR emitter (PPG + scattering)
-Q3,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,940nm drive switch
-Q4,BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547,940nm current-sense clamp
+Q3,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,940nm constant-current drive switch
+Q4,BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547,940nm current-sense feedback BJT
 R5,1k,Resistor_SMD:R_0805_2012Metric,Device:R,Q3 base drive resistor
+R6,10k,Resistor_SMD:R_0805_2012Metric,Device:R,Q3 base pull-down resistor
 R_S2,22R_1%,Resistor_SMD:R_0805_2012Metric,Device:R,940nm 30mA current sense
 D3,LED_1450nm_SWIR,LED_THT:LED_D5.0mm,Device:LED,1450nm SWIR emitter (water/overtone)
-Q5,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,1450nm drive switch
-Q6,BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547,1450nm current-sense clamp
+Q5,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,1450nm constant-current drive switch
+Q6,BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547,1450nm current-sense feedback BJT
 R7,1k,Resistor_SMD:R_0805_2012Metric,Device:R,Q5 base drive resistor
+R8,10k,Resistor_SMD:R_0805_2012Metric,Device:R,Q5 base pull-down resistor
 R_S3,22R_1%,Resistor_SMD:R_0805_2012Metric,Device:R,1450nm 30mA current sense
 PD1,BPW34,OptoDevice:Osram_BPW34,Device:D_Photo,Silicon PIN photodiode (400-1100nm)
 U2,MCP6002,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Amplifier_Operational:MCP6002-xSN,BPW34 TIA + 3.39kHz anti-alias buffer
@@ -31,19 +42,35 @@ R_FA,100k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,BPW34 TIA feedback gain
 C_FA,47pF,Capacitor_SMD:C_0805_2012Metric,Device:C,BPW34 TIA stability cap (33.8kHz)
 R_L1,10k,Resistor_SMD:R_0805_2012Metric,Device:R,Stage-2 anti-alias resistor
 C_L1,4.7nF,Capacitor_SMD:C_0805_2012Metric,Device:C,Stage-2 anti-alias cap (3.39kHz)
+C_DEC2,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,U2 supply decoupling
 PD2,FGA-10_InGaAs,Package_TO_SOT_THT:TO-46-2,Device:D_Photo,InGaAs photodiode (800-1800nm SWIR)
 U3,MCP6002,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Amplifier_Operational:MCP6002-xSN,FGA-10 TIA + 3.39kHz anti-alias buffer
 R_FB,220k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,FGA-10 TIA feedback gain
 C_FB,47pF,Capacitor_SMD:C_0805_2012Metric,Device:C,FGA-10 TIA stability cap (15.4kHz)
 R_L2,10k,Resistor_SMD:R_0805_2012Metric,Device:R,Stage-2 anti-alias resistor
 C_L2,4.7nF,Capacitor_SMD:C_0805_2012Metric,Device:C,Stage-2 anti-alias cap (3.39kHz)
+C_DEC3,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,U3 supply decoupling
 FSR1,FSR-402,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Sensor:Force_Sensor_FSR,Finger contact pressure sensor
 R9,10k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,FSR force voltage divider
 TH1,NTC_10k_3950,Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical,Device:Thermistor_NTC,Skin surface temperature thermistor
 R10,10k_0.1%,Resistor_SMD:R_0805_2012Metric,Device:R,Precision temperature bridge reference
 C_T,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,Thermistor RC noise bypass
 U7,ADS1115IDGS,Package_SO:MSOP-10_3x3mm_P0.5mm,Analog_ADC:ADS1115IDGS,16-bit 860 SPS Delta-Sigma ADC
+C_DEC4,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,ADS1115 supply decoupling
+R11,10k,Resistor_SMD:R_0805_2012Metric,Device:R,ADS1115 ALERT/RDY pull-up
+R_SDA,4.7k,Resistor_SMD:R_0805_2012Metric,Device:R,I2C SDA pull-up
+R_SCL,4.7k,Resistor_SMD:R_0805_2012Metric,Device:R,I2C SCL pull-up
 U8,ESP32-S3-WROOM-1,RF_Module:ESP32-S3-WROOM-1,RF_Module:ESP32-S3-WROOM-1,Standalone Edge-AI MCU (TFLite Micro / XGBoost)
+R_EN,10k,Resistor_SMD:R_0805_2012Metric,Device:R,ESP32-S3 EN pull-up
+C_EN,1uF,Capacitor_SMD:C_0805_2012Metric,Device:C,ESP32-S3 EN RC reset delay
+C_MCU1,10uF,Capacitor_SMD:C_0805_2012Metric,Device:C,ESP32-S3 bulk decoupling
+C_MCU2,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,ESP32-S3 HF decoupling
 J2,OLED_SH1106_1.3,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connector_Generic:Conn_01x04,Standalone I2C 1.3in OLED display
 J3,MicroSD_SPI,Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5,Connector:Micro_SD_Card,Anonymized raw PPG waveform logger
+B1,BTN_Measure,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push,Start measurement / log button
+B2,BTN_Calibrate,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push,Reset / personal bias calibrate button
+B3,BTN_Mode,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push,Toggle Edge-AI vs Raw Logger mode
+Q_BZ,2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222,Buzzer low-side transistor switch
+R_BZ,1k,Resistor_SMD:R_0805_2012Metric,Device:R,Buzzer transistor base resistor
+D_BZ,1N4148,Diode_SMD:D_SOD-123,Device:D,Buzzer inductive flyback diode
 BZ1,Piezo_Buzzer,Buzzer_Beeper:Buzzer_12x9.5RM7.6,Device:Buzzer,Capture-complete audio feedback

@@ -1,31 +1,39 @@
 Qty,Designators,Value,Footprint,Lib_Symbol
+1,B1,BTN_Measure,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push
+1,B2,BTN_Calibrate,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push
+1,B3,BTN_Mode,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push
 1,BZ1,Piezo_Buzzer,Buzzer_Beeper:Buzzer_12x9.5RM7.6,Device:Buzzer
-1,C1,1uF,Capacitor_SMD:C_0805_2012Metric,Device:C
+2,"C1, C_EN",1uF,Capacitor_SMD:C_0805_2012Metric,Device:C
+7,"C_AVDD2, C_DEC1, C_DEC2, C_DEC3, C_DEC4, C_MCU2, C_T",100nF,Capacitor_SMD:C_0805_2012Metric,Device:C
 2,"C_FA, C_FB",47pF,Capacitor_SMD:C_0805_2012Metric,Device:C
+5,"C_AVDD1, C_BAT, C_DIG1, C_IN, C_MCU1",10uF,Capacitor_SMD:C_0805_2012Metric,Device:C
 2,"C_L1, C_L2",4.7nF,Capacitor_SMD:C_0805_2012Metric,Device:C
-1,C_T,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C
 1,D1,LED_660nm,LED_THT:LED_D5.0mm,Device:LED
 1,D2,LED_940nm_IR333A,LED_THT:LED_D5.0mm,Device:LED
 1,D3,LED_1450nm_SWIR,LED_THT:LED_D5.0mm,Device:LED
 1,D4,SS14,Diode_SMD:D_SMA,Device:D_Schottky
+1,D_BZ,1N4148,Diode_SMD:D_SOD-123,Device:D
 1,FSR1,FSR-402,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Sensor:Force_Sensor_FSR
 1,J1,USB_C_Receptacle,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,Connector:USB_C_Receptacle_USB2.0_16P
 1,J2,OLED_SH1106_1.3,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connector_Generic:Conn_01x04
 1,J3,MicroSD_SPI,Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5,Connector:Micro_SD_Card
+1,J_BAT,LiPo_3.7V,Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,Connector_Generic:Conn_01x02
 1,L1,10uH,Inductor_SMD:L_0805_2012Metric,Device:L
 1,PD1,BPW34,OptoDevice:Osram_BPW34,Device:D_Photo
 1,PD2,FGA-10_InGaAs,Package_TO_SOT_THT:TO-46-2,Device:D_Photo
-3,"Q1, Q3, Q5",2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222
+4,"Q1, Q3, Q5, Q_BZ",2N2222A,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:2N2222
 3,"Q2, Q4, Q6",BC547,Package_TO_SOT_THT:TO-92_Inline,Transistor_BJT:BC547
 3,"R1, R2, R9",10k_1%,Resistor_SMD:R_0805_2012Metric,Device:R
 1,R10,10k_0.1%,Resistor_SMD:R_0805_2012Metric,Device:R
-3,"R3, R5, R7",1k,Resistor_SMD:R_0805_2012Metric,Device:R
+4,"R3, R5, R7, R_BZ",1k,Resistor_SMD:R_0805_2012Metric,Device:R
+7,"R11, R4, R6, R8, R_EN, R_L1, R_L2",10k,Resistor_SMD:R_0805_2012Metric,Device:R
 1,R_FA,100k_1%,Resistor_SMD:R_0805_2012Metric,Device:R
 1,R_FB,220k_1%,Resistor_SMD:R_0805_2012Metric,Device:R
-2,"R_L1, R_L2",10k,Resistor_SMD:R_0805_2012Metric,Device:R
 1,R_PROG,1.2k,Resistor_SMD:R_0805_2012Metric,Device:R
 1,R_S1,33R_1%,Resistor_SMD:R_0805_2012Metric,Device:R
 2,"R_S2, R_S3",22R_1%,Resistor_SMD:R_0805_2012Metric,Device:R
+2,"R_SCL, R_SDA",4.7k,Resistor_SMD:R_0805_2012Metric,Device:R
+1,R_STAR,0R,Resistor_SMD:R_0805_2012Metric,Device:R
 1,TH1,NTC_10k_3950,Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical,Device:Thermistor_NTC
 3,"U1, U2, U3",MCP6002,Package_SO:SOIC-8_3.9x4.9mm_P1.27mm,Amplifier_Operational:MCP6002-xSN
 1,U4,TP4056,Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm,Battery_Management:TP4056

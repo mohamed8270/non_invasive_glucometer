@@ -464,21 +464,24 @@ def render_schematic_svg_py(sch_path: str, output_svg_path: str | None = None) -
 
 @mcp.tool()
 def render_pcb_svg_py(pcb_path: str, output_svg_path: str | None = None) -> dict[str, Any]:
-    """Pure-Python lightweight SVG preview renderer for .kicad_pcb (board edge, footprints, pads, tracks)."""
+    """Pure-Python lightweight SVG preview renderer for .kicad_pcb (board edge, zones, true pads, courtyards, tracks)."""
     path = Path(pcb_path)
     if not path.is_file():
         return {"ok": False, "error": f"File not found: {pcb_path}"}
     text = path.read_text(encoding="utf-8", errors="replace")
 
     rect_blocks = [b for b in _extract_sexpr_blocks(text, "gr_rect") if 'layer "Edge.Cuts"' in b]
+    silk_rects = [b for b in _extract_sexpr_blocks(text, "gr_rect") if 'layer "F.SilkS"' in b]
+    silk_texts = _extract_sexpr_blocks(text, "gr_text")
+    zone_blocks = _extract_sexpr_blocks(text, "zone")
     fp_blocks = _extract_sexpr_blocks(text, "footprint")
     seg_blocks = _extract_sexpr_blocks(text, "segment")
 
-    ox, oy, scale = 90.0, 90.0, 10.0
+    ox, oy, scale = 94.0, 94.0, 11.0
     svg_parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" font-family="Consolas, monospace">',
-        '<rect x="0" y="0" width="1100" height="800" fill="#0f172a"/>',
-        f'<text x="20" y="28" font-size="16" font-weight="bold" fill="#f8fafc">KiCad PCB Layout Preview: {path.name}</text>',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 820" width="1120" height="820" font-family="Consolas, monospace">',
+        '<rect x="0" y="0" width="1120" height="820" fill="#0f172a"/>',
+        f'<text x="20" y="26" font-size="15" font-weight="bold" fill="#f8fafc">KiCad Fabrication-Grade PCB Preview: {path.name}</text>',
     ]
     for b in rect_blocks:
         m = re.search(r'\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)', b)
@@ -487,44 +490,97 @@ def render_pcb_svg_py(pcb_path: str, output_svg_path: str | None = None) -> dict
         x1, y1, x2, y2 = map(float, m.groups())
         rx, ry = (x1 - ox) * scale, (y1 - oy) * scale
         rw, rh = (x2 - x1) * scale, (y2 - y1) * scale
-        svg_parts.append(f'<rect x="{rx}" y="{ry}" width="{rw}" height="{rh}" fill="#064e3b" stroke="#facc15" stroke-width="2.5"/>')
+        svg_parts.append(f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{rw:.1f}" height="{rh:.1f}" fill="#064e3b" stroke="#facc15" stroke-width="2.5"/>')
 
+    # Render B.Cu ground zones
+    for zb in zone_blocks:
+        pts_m = re.findall(r'\(xy\s+([-\d.]+)\s+([-\d.]+)\)', zb)
+        if not pts_m:
+            continue
+        pts_str = " ".join(f"{(float(px)-ox)*scale:.1f},{(float(py)-oy)*scale:.1f}" for px, py in pts_m)
+        is_agnd = 'net_name "AGND"' in zb
+        z_fill = "rgba(16, 185, 129, 0.16)" if is_agnd else "rgba(59, 130, 246, 0.16)"
+        z_stroke = "#10b981" if is_agnd else "#3b82f6"
+        svg_parts.append(f'<polygon points="{pts_str}" fill="{z_fill}" stroke="{z_stroke}" stroke-dasharray="4,3" stroke-width="1.2"/>')
+
+    # Render silkscreen keepouts & labels
+    for sb in silk_rects:
+        m = re.search(r'\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)', sb)
+        if m:
+            x1, y1, x2, y2 = map(float, m.groups())
+            svg_parts.append(
+                f'<rect x="{(x1-ox)*scale:.1f}" y="{(y1-oy)*scale:.1f}" width="{(x2-x1)*scale:.1f}" height="{(y2-y1)*scale:.1f}" fill="rgba(244,63,94,0.12)" stroke="#fb7185" stroke-dasharray="5,3" stroke-width="1.4"/>'
+            )
+    for tb in silk_texts:
+        tm = re.search(r'\(gr_text\s+"([^"]+)"\s+\(at\s+([-\d.]+)\s+([-\d.]+)', tb)
+        if tm:
+            txt, tx, ty = tm.group(1), float(tm.group(2)), float(tm.group(3))
+            svg_parts.append(f'<text x="{(tx-ox)*scale:.1f}" y="{(ty-oy)*scale:.1f}" text-anchor="middle" font-size="10" font-weight="bold" fill="#e2e8f0">{txt}</text>')
+
+    # Render copper tracks
     track_count = 0
     for b in seg_blocks:
         m = re.search(r'\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)', b)
+        wm = re.search(r'\(width\s+([-\d.]+)\)', b)
         lm = re.search(r'\(layer\s+"([^"]+)"\)', b)
         if not m:
             continue
         track_count += 1
         x1, y1, x2, y2 = map(float, m.groups())
+        tw = float(wm.group(1)) * scale if wm else 2.0
         layer = lm.group(1) if lm else "F.Cu"
-        color = "#ef4444" if layer == "F.Cu" else "#3b82f6"
+        color = "#ef4444" if layer == "F.Cu" else "#60a5fa"
         svg_parts.append(
-            f'<line x1="{(x1-ox)*scale}" y1="{(y1-oy)*scale}" x2="{(x2-ox)*scale}" y2="{(y2-oy)*scale}" stroke="{color}" stroke-width="2.2"/>'
+            f'<line x1="{(x1-ox)*scale:.1f}" y1="{(y1-oy)*scale:.1f}" x2="{(x2-ox)*scale:.1f}" y2="{(y2-oy)*scale:.1f}" stroke="{color}" stroke-width="{max(tw, 1.5):.1f}" stroke-linecap="round"/>'
         )
 
+    # Render footprints, true courtyards & individual pads
     fp_count = 0
+    pad_count = 0
     for b in fp_blocks:
         fm = re.search(r'\(footprint\s+"([^"]+)"', b)
-        lm = re.search(r'\(layer\s+"([^"]+)"\)', b)
         am = re.search(r'\(at\s+([-\d.]+)\s+([-\d.]+)', b)
         rm = re.search(r'\(property\s+"Reference"\s+"([^"]*)"', b)
         if not (fm and am):
             continue
         fp_count += 1
         fx, fy = float(am.group(1)), float(am.group(2))
-        layer = lm.group(1) if lm else "F.Cu"
         label = rm.group(1) if rm else fm.group(1).split(":")[-1][:10]
-        cx, cy = (fx - ox) * scale, (fy - oy) * scale
-        color = "#fca5a5" if layer == "F.Cu" else "#93c5fd"
-        svg_parts.append(f'<rect x="{cx-16}" y="{cy-10}" width="32" height="20" fill="none" stroke="{color}" stroke-width="1.5"/>')
-        svg_parts.append(f'<text x="{cx}" y="{cy+3}" text-anchor="middle" font-size="8" fill="#f8fafc">{label}</text>')
 
+        cy_m = re.search(r'\(fp_rect\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)', b)
+        if cy_m:
+            x1, y1, x2, y2 = map(float, cy_m.groups())
+            svg_parts.append(
+                f'<rect x="{(fx+x1-ox)*scale:.1f}" y="{(fy+y1-oy)*scale:.1f}" width="{(x2-x1)*scale:.1f}" height="{(y2-y1)*scale:.1f}" fill="rgba(148,163,184,0.08)" stroke="#94a3b8" stroke-width="1"/>'
+            )
+
+        for pb in _extract_sexpr_blocks(b, "pad"):
+            pm = re.search(r'\(pad\s+"[^"]+"\s+(\w+)\s+(\w+)\s+\(at\s+([-\d.]+)\s+([-\d.]+)\)\s+\(size\s+([-\d.]+)\s+([-\d.]+)\)', pb)
+            if not pm:
+                continue
+            pad_count += 1
+            ptype, pshape = pm.group(1), pm.group(2)
+            px, py, pw, ph = map(float, pm.groups()[2:])
+            cx, cy = (fx + px - ox) * scale, (fy + py - oy) * scale
+            sw, sh = pw * scale, ph * scale
+            if ptype == "np_thru_hole":
+                svg_parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{sw/2:.1f}" fill="#0f172a" stroke="#facc15" stroke-width="1.5"/>')
+            elif pshape == "circle":
+                svg_parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{sw/2:.1f}" fill="#eab308"/>')
+                svg_parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{sw/4:.1f}" fill="#0f172a"/>')
+            else:
+                svg_parts.append(f'<rect x="{cx-sw/2:.1f}" y="{cy-sh/2:.1f}" width="{sw:.1f}" height="{sh:.1f}" rx="1" fill="#f59e0b"/>')
+
+        svg_parts.append(
+            f'<text x="{(fx-ox)*scale:.1f}" y="{(fy-oy)*scale - 4:.1f}" text-anchor="middle" font-size="8" font-weight="bold" fill="#f8fafc">{label}</text>'
+        )
+
+    svg_parts.append('<text x="20" y="795" font-size="11" fill="#cbd5e1">Legend: Red=F.Cu | Blue=B.Cu | Gold=Pads | Green Zone=AGND | Blue Zone=DGND | Yellow=Edge.Cuts &amp; M3 Holes</text>')
     svg_parts.append("</svg>")
     out_path = Path(output_svg_path) if output_svg_path else path.with_suffix(".pcb_preview.svg")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(svg_parts), encoding="utf-8")
-    return {"ok": True, "svg_path": str(out_path), "footprints": fp_count, "tracks": track_count}
+    return {"ok": True, "svg_path": str(out_path), "footprints": fp_count, "pads": pad_count, "tracks": track_count}
 
 
 @mcp.tool()
