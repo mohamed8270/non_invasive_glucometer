@@ -79,6 +79,18 @@ def build_and_validate() -> bool:
         if sim_res.returncode != 0:
             return False
 
+    stl_script = KICAD_DIR / "build_enclosure_stl.py"
+    if stl_script.is_file():
+        stl_res = _run([sys.executable, str(stl_script)])
+        if stl_res.returncode != 0:
+            return False
+
+    pdf_script = KICAD_DIR / "generate_buying_guide_pdf.py"
+    if pdf_script.is_file():
+        pdf_res = _run([sys.executable, str(pdf_script)])
+        if pdf_res.returncode != 0:
+            return False
+
     ml_script = ROOT / "ml_pipeline" / "train_loso_and_export.py"
     if ml_script.is_file():
         ml_res = _run([sys.executable, str(ml_script)])
