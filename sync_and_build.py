@@ -59,12 +59,14 @@ def build_and_validate() -> bool:
     import server  # noqa: E402
 
     val = server.validate_kicad_schematic_py(str(SCH_PATH))
+    pcb_val = server.validate_kicad_pcb_py(str(PCB_PATH))
     bom = server.export_bom_csv_py(str(SCH_PATH), str(KICAD_DIR / "glucometer_v3_bom_grouped.csv"))
     sch_svg = server.render_schematic_svg_py(str(SCH_PATH), str(PREVIEWS_DIR / "glucometer_v3_sch.svg"))
     pcb_svg = server.render_pcb_svg_py(str(PCB_PATH), str(PREVIEWS_DIR / "glucometer_v3_pcb.svg"))
 
     print("\n=== Pure-Python KiCad Validation & Preview Summary ===")
-    print("Validate:", json.dumps(val, indent=2))
+    print("SCH Val: ", json.dumps(val, indent=2))
+    print("PCB DRC: ", json.dumps(pcb_val, indent=2))
     print("BOM:     ", json.dumps(bom, indent=2))
     print("SCH SVG: ", json.dumps(sch_svg, indent=2))
     print("PCB SVG: ", json.dumps(pcb_svg, indent=2))
@@ -75,7 +77,7 @@ def build_and_validate() -> bool:
         if ml_res.returncode != 0:
             return False
 
-    return bool(val.get("ok"))
+    return bool(val.get("ok")) and bool(pcb_val.get("ok"))
 
 
 def safe_git_sync(commit_msg: str) -> int:

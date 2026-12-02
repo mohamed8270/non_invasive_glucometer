@@ -575,12 +575,278 @@ def render_pcb_svg_py(pcb_path: str, output_svg_path: str | None = None) -> dict
             f'<text x="{(fx-ox)*scale:.1f}" y="{(fy-oy)*scale - 4:.1f}" text-anchor="middle" font-size="8" font-weight="bold" fill="#f8fafc">{label}</text>'
         )
 
-    svg_parts.append('<text x="20" y="795" font-size="11" fill="#cbd5e1">Legend: Red=F.Cu | Blue=B.Cu | Gold=Pads | Green Zone=AGND | Blue Zone=DGND | Yellow=Edge.Cuts &amp; M3 Holes</text>')
+    via_count = 0
+    for vb in _extract_sexpr_blocks(text, "via"):
+        vm = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)", vb)
+        if not vm:
+            continue
+        vx, vy = float(vm.group(1)), float(vm.group(2))
+        sm = re.search(r"\(size\s+([-\d.]+)\)", vb)
+        dm = re.search(r"\(drill\s+([-\d.]+)\)", vb)
+        v_r = (float(sm.group(1)) if sm else 0.6) * scale * 0.5
+        d_r = (float(dm.group(1)) if dm else 0.3) * scale * 0.5
+        svg_parts.append(
+            f'<circle cx="{(vx-ox)*scale:.1f}" cy="{(vy-oy)*scale:.1f}" r="{max(v_r, 1.5):.1f}" fill="#cbd5e1" stroke="#facc15" stroke-width="0.6" />'
+            f'<circle cx="{(vx-ox)*scale:.1f}" cy="{(vy-oy)*scale:.1f}" r="{max(d_r, 0.7):.1f}" fill="#0f172a" />'
+        )
+        via_count += 1
+
+    svg_parts.append('<text x="20" y="795" font-size="11" fill="#cbd5e1">Legend: Red=F.Cu | Blue=B.Cu | Gold=Pads | Silver=Vias | Green Zone=AGND | Blue Zone=DGND | Yellow=Edge.Cuts &amp; M3 Holes</text>')
     svg_parts.append("</svg>")
     out_path = Path(output_svg_path) if output_svg_path else path.with_suffix(".pcb_preview.svg")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(svg_parts), encoding="utf-8")
-    return {"ok": True, "svg_path": str(out_path), "footprints": fp_count, "pads": pad_count, "tracks": track_count}
+    return {"ok": True, "svg_path": str(out_path), "footprints": fp_count, "pads": pad_count, "tracks": track_count, "vias": via_count}
+
+
+@mcp.tool()
+def validate_kicad_pcb_py(pcb_path: str) -> dict[str, Any]:
+    """Pure-Python KiCad PCB sanity & Gerber-readiness DRC (no KiCad install required).
+
+    Checks:
+    1. Balanced S-expression parentheses across the .kicad_pcb file.
+    2. Pairwise footprint courtyard (F.CrtYd / B.CrtYd) overlaps.
+    3. ESP32-S3 RF antenna keep-out zone (164..182 mm, 102..117 mm) clearance for tracks, vias, and copper zones.
+    4. Net routing completeness & topological pad-to-pad connectivity via tracks/vias (and copper zones for AGND/DGND).
+    """
+    path = Path(pcb_path)
+    if not path.is_file():
+        return {"ok": False, "error": f"PCB file not found: {pcb_path}"}
+    text = path.read_text(encoding="utf-8")
+
+    # 1. Balanced parentheses check (respecting quoted strings)
+    depth = 0
+    in_str = False
+    escaped = False
+    paren_ok = True
+    for ch in text:
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_str:
+            escaped = True
+            continue
+        if ch == '"':
+            in_str = not in_str
+            continue
+        if not in_str:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth < 0:
+                    paren_ok = False
+                    break
+    if depth != 0 or in_str:
+        paren_ok = False
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not paren_ok:
+        errors.append(f"Unbalanced S-expression parentheses in {path.name} (final depth={depth}).")
+
+    import math
+
+    def _rot_pt(lx: float, ly: float, fx: float, fy: float, deg: float) -> tuple[float, float]:
+        if abs(deg) < 1e-6:
+            return (fx + lx, fy + ly)
+        rad = math.radians(deg)
+        c, s = math.cos(rad), math.sin(rad)
+        # KiCad footprint rotation is counter-clockwise in Y-up, clockwise or inverted depending on convention;
+        # standard 2D transform for KiCad board coords (Y-down with CCW angle):
+        return (fx + lx * c + ly * s, fy - lx * s + ly * c)
+
+    # 2. Extract footprints, courtyards, and pads
+    courtyards: list[tuple[str, float, float, float, float]] = []
+    net_pads: dict[int, list[tuple[str, float, float]]] = {}
+    net_names: dict[int, str] = {}
+
+    for nm in re.finditer(r'^\s*\(net\s+(\d+)\s+"([^"]*)"\)', text, re.MULTILINE):
+        net_names[int(nm.group(1))] = nm.group(2)
+
+    for fb in _extract_sexpr_blocks(text, "footprint"):
+        rm = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', fb) or re.search(r'\(fp_text\s+reference\s+"?([^"\s]+)"?', fb)
+        ref = rm.group(1) if rm else "?"
+        am = re.search(r"\n\s*\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fb)
+        if not am:
+            am = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fb)
+        fx = float(am.group(1)) if am else 0.0
+        fy = float(am.group(2)) if am else 0.0
+        frot = float(am.group(3)) if (am and am.group(3)) else 0.0
+
+        # Courtyards
+        for rb in _extract_sexpr_blocks(fb, "fp_rect"):
+            if "CrtYd" not in rb:
+                continue
+            sm = re.search(r"\(start\s+([-\d.]+)\s+([-\d.]+)\)", rb)
+            em = re.search(r"\(end\s+([-\d.]+)\s+([-\d.]+)\)", rb)
+            if sm and em:
+                pts = [
+                    _rot_pt(float(sm.group(1)), float(sm.group(2)), fx, fy, frot),
+                    _rot_pt(float(em.group(1)), float(sm.group(2)), fx, fy, frot),
+                    _rot_pt(float(sm.group(1)), float(em.group(2)), fx, fy, frot),
+                    _rot_pt(float(em.group(1)), float(em.group(2)), fx, fy, frot),
+                ]
+                courtyards.append((
+                    ref,
+                    min(p[0] for p in pts),
+                    min(p[1] for p in pts),
+                    max(p[0] for p in pts),
+                    max(p[1] for p in pts),
+                ))
+
+        # Pads
+        for pb in _extract_sexpr_blocks(fb, "pad"):
+            pm_num = re.match(r'\(pad\s+"([^"]*)"', pb)
+            pnum = pm_num.group(1) if pm_num else "?"
+            pam = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)", pb)
+            pnm = re.search(r'\(net\s+(\d+)\s+"([^"]*)"\)', pb)
+            if pam and pnm:
+                nid = int(pnm.group(1))
+                net_names.setdefault(nid, pnm.group(2))
+                if nid > 0:
+                    ax, ay = _rot_pt(float(pam.group(1)), float(pam.group(2)), fx, fy, frot)
+                    net_pads.setdefault(nid, []).append((f"{ref}.{pnum}", ax, ay))
+
+    overlaps: list[dict[str, Any]] = []
+    for i in range(len(courtyards)):
+        r1, ax1, ay1, ax2, ay2 = courtyards[i]
+        for j in range(i + 1, len(courtyards)):
+            r2, bx1, by1, bx2, by2 = courtyards[j]
+            ix = min(ax2, bx2) - max(ax1, bx1)
+            iy = min(ay2, by2) - max(ay1, by1)
+            if ix > 0.05 and iy > 0.05:
+                overlaps.append({"ref_a": r1, "ref_b": r2, "overlap_x_mm": round(ix, 2), "overlap_y_mm": round(iy, 2)})
+                errors.append(f"Courtyard overlap between {r1} and {r2} ({ix:.2f} x {iy:.2f} mm).")
+
+    # 3. RF Antenna Keep-Out (164.0..182.0, 102.0..117.0)
+    ko_x1, ko_y1, ko_x2, ko_y2 = 164.0, 102.0, 182.0, 117.0
+
+    def _in_ko(px: float, py: float) -> bool:
+        return ko_x1 <= px <= ko_x2 and ko_y1 <= py <= ko_y2
+
+    def _seg_hits_ko(x1: float, y1: float, x2: float, y2: float) -> bool:
+        for k in range(11):
+            t = k / 10.0
+            if _in_ko(x1 + t * (x2 - x1), y1 + t * (y2 - y1)):
+                return True
+        return False
+
+    keepout_violations: list[str] = []
+    net_segments: dict[int, list[tuple[float, float, float, float]]] = {}
+    for sb in _extract_sexpr_blocks(text, "segment"):
+        m = re.search(
+            r"\(start\s+([-\d.]+)\s+([-\d.]+)\).*?\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(net\s+(\d+)\)",
+            sb,
+            re.DOTALL,
+        )
+        if not m:
+            continue
+        sx1, sy1, sx2, sy2, nid = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)), int(m.group(5))
+        net_segments.setdefault(nid, []).append((sx1, sy1, sx2, sy2))
+        if _seg_hits_ko(sx1, sy1, sx2, sy2):
+            keepout_violations.append(f"Track net {net_names.get(nid, nid)} ({sx1:.1f},{sy1:.1f})->({sx2:.1f},{sy2:.1f}) enters RF keep-out")
+
+    net_vias: dict[int, list[tuple[float, float]]] = {}
+    for vb in _extract_sexpr_blocks(text, "via"):
+        vm = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)\).*?\(net\s+(\d+)\)", vb, re.DOTALL)
+        if not vm:
+            continue
+        vx, vy, nid = float(vm.group(1)), float(vm.group(2)), int(vm.group(3))
+        net_vias.setdefault(nid, []).append((vx, vy))
+        if _in_ko(vx, vy):
+            keepout_violations.append(f"Via net {net_names.get(nid, nid)} at ({vx:.1f},{vy:.1f}) inside RF keep-out")
+
+    zone_nets: set[str] = set()
+    for zb in _extract_sexpr_blocks(text, "zone"):
+        if "rule_areas" in zb or "keepout" in zb:
+            continue
+        znm = re.search(r'\(net_name\s+"([^"]*)"\)', zb)
+        if znm:
+            zone_nets.add(znm.group(1))
+        for xm in re.finditer(r"\(xy\s+([-\d.]+)\s+([-\d.]+)\)", zb):
+            zx, zy = float(xm.group(1)), float(xm.group(2))
+            if ko_x1 + 0.1 < zx < ko_x2 - 0.1 and ko_y1 + 0.1 < zy < ko_y2 - 0.1:
+                keepout_violations.append(f"Copper zone vertex ({zx:.1f},{zy:.1f}) inside RF keep-out")
+
+    for kv in keepout_violations:
+        errors.append(kv)
+
+    # 4. Net completeness & topological pad-to-pad connectivity
+    unrouted_nets: list[str] = []
+    disconnected_nets: list[str] = []
+    routed_signal_nets = 0
+
+    for nid, pads in sorted(net_pads.items()):
+        nname = net_names.get(nid, f"net_{nid}")
+        uniq_pts: list[tuple[str, float, float]] = []
+        seen_keys: set[tuple[int, int]] = set()
+        for label, px, py in pads:
+            key = (round(px * 20), round(py * 20))  # 0.05 mm snap
+            if key not in seen_keys:
+                seen_keys.add(key)
+                uniq_pts.append((label, px, py))
+
+        if nname in ("AGND", "DGND"):
+            if nname not in zone_nets:
+                errors.append(f"Ground net {nname} has no copper pour zone.")
+            continue
+
+        if len(uniq_pts) < 2:
+            continue
+
+        segs = net_segments.get(nid, [])
+        if len(segs) < len(uniq_pts) - 1:
+            msg = f"{nname}: {len(segs)} segments for {len(uniq_pts)} pads"
+            unrouted_nets.append(msg)
+            errors.append(f"Under-routed net {msg}.")
+            continue
+
+        # Topological union-find across pad coordinates & segment endpoints (0.05 mm snap)
+        parent: dict[tuple[int, int], tuple[int, int]] = {}
+
+        def _snap(x: float, y: float) -> tuple[int, int]:
+            return (round(x * 20), round(y * 20))
+
+        def _find(a: tuple[int, int]) -> tuple[int, int]:
+            parent.setdefault(a, a)
+            while parent[a] != a:
+                parent[a] = parent[parent[a]]
+                a = parent[a]
+            return a
+
+        def _union(a: tuple[int, int], b: tuple[int, int]) -> None:
+            ra, rb = _find(a), _find(b)
+            if ra != rb:
+                parent[rb] = ra
+
+        for _, px, py in uniq_pts:
+            _find(_snap(px, py))
+        for sx1, sy1, sx2, sy2 in segs:
+            _union(_snap(sx1, sy1), _snap(sx2, sy2))
+
+        roots = {_find(_snap(px, py)) for _, px, py in uniq_pts}
+        if len(roots) > 1:
+            msg = f"{nname}: {len(roots)} disconnected islands across {len(uniq_pts)} pads"
+            disconnected_nets.append(msg)
+            errors.append(f"Disconnected net {msg}.")
+        else:
+            routed_signal_nets += 1
+
+    return {
+        "ok": len(errors) == 0,
+        "scope": "pure-python S-expression, courtyard overlap, RF keep-out, and pad-to-pad net connectivity DRC (not a substitute for KiCad pcbnew/kicad-cli sign-off DRC)",
+        "footprints_checked": len(courtyards),
+        "signal_nets_verified": routed_signal_nets,
+        "zone_nets": sorted(zone_nets),
+        "courtyard_overlaps": overlaps,
+        "keepout_violations": keepout_violations,
+        "unrouted_nets": unrouted_nets,
+        "disconnected_nets": disconnected_nets,
+        "error_count": len(errors),
+        "errors": errors,
+        "warnings": warnings,
+    }
 
 
 @mcp.tool()
