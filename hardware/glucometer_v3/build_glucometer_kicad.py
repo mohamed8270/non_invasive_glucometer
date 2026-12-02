@@ -163,30 +163,92 @@ def build_project(out_dir: Path) -> dict[str, str]:
         )
 
     nets = [
+        # Power & virtual ground (source + destinations)
         ("VDD_3V3", 116.84, 38.1),
+        ("VDD_3V3", 58.42, 101.6),
+        ("VDD_3V3", 312.42, 81.28),
         ("AVDD_3V3", 137.16, 63.5),
+        ("AVDD_3V3", 198.12, 58.42),
+        ("AVDD_3V3", 261.62, 68.58),
         ("VREF_1V65", 162.56, 63.5),
+        ("VREF_1V65", 175.26, 66.04),
+        ("VREF_1V65", 175.26, 111.76),
+        # Optical TDM control (ESP32 -> Emitter drivers)
         ("TDM_660", 33.02, 121.92),
+        ("TDM_660", 312.42, 86.36),
         ("TDM_940", 71.12, 121.92),
+        ("TDM_940", 312.42, 88.9),
         ("TDM_1450", 101.6, 121.92),
+        ("TDM_1450", 312.42, 91.44),
+        # Analog sensor channels -> ADS1115
         ("ADC_AIN0_VISNIR", 243.84, 66.04),
+        ("ADC_AIN0_VISNIR", 261.62, 73.66),
         ("ADC_AIN1_SWIR", 243.84, 111.76),
+        ("ADC_AIN1_SWIR", 261.62, 76.2),
         ("ADC_AIN2_FORCE", 205.74, 147.32),
+        ("ADC_AIN2_FORCE", 261.62, 78.74),
         ("ADC_AIN3_TEMP", 236.22, 147.32),
+        ("ADC_AIN3_TEMP", 261.62, 81.28),
+        # Digital I2C & IRQ (ADS1115 <-> ESP32-S3 <-> OLED)
         ("I2C_SDA", 289.56, 78.74),
+        ("I2C_SDA", 312.42, 96.52),
+        ("I2C_SDA", 312.42, 142.24),
         ("I2C_SCL", 289.56, 83.82),
+        ("I2C_SCL", 312.42, 99.06),
+        ("I2C_SCL", 312.42, 144.78),
         ("ADC_RDY_IRQ", 289.56, 88.9),
+        ("ADC_RDY_IRQ", 312.42, 93.98),
     ]
     labels_sexpr = "\n".join(
         f'  (global_label "{name}" (shape bidirectional) (at {lx} {ly} 0) (effects (font (size 1.27 1.27))) (uuid "{_uid()}"))'
         for name, lx, ly in nets
     )
 
+    wire_pairs = [
+        (48.26, 40.64, 58.42, 40.64),     # J1 -> U4
+        (73.66, 40.64, 78.74, 40.64),     # U4 -> D4
+        (93.98, 40.64, 99.06, 40.64),     # D4 -> U5
+        (114.3, 40.64, 116.84, 38.1),     # U5 -> VDD_3V3
+        (106.68, 48.26, 106.68, 63.5),    # VBUS/VDD -> L1
+        (114.3, 66.04, 119.38, 66.04),    # L1 -> U6
+        (134.62, 66.04, 137.16, 63.5),    # U6 -> AVDD_3V3
+        (142.24, 58.42, 142.24, 73.66),   # R1 -> R2 virtual ground divider
+        (142.24, 66.04, 147.32, 66.04),   # Divider -> U1B
+        (157.48, 66.04, 162.56, 63.5),    # U1B -> VREF_1V65
+        (33.02, 121.92, 38.1, 121.92),    # TDM_660 -> R3
+        (48.26, 121.92, 58.42, 121.92),   # R3 -> Q1
+        (66.04, 111.76, 66.04, 116.84),   # D1 -> Q1
+        (66.04, 127.0, 66.04, 132.08),    # Q1 -> R_S1
+        (71.12, 121.92, 73.66, 121.92),   # TDM_940 -> R5
+        (81.28, 121.92, 88.9, 121.92),    # R5 -> Q3
+        (96.52, 111.76, 96.52, 116.84),   # D2 -> Q3
+        (96.52, 127.0, 96.52, 132.08),    # Q3 -> R_S2
+        (101.6, 121.92, 104.14, 121.92),  # TDM_1450 -> R7
+        (111.76, 121.92, 119.38, 121.92), # R7 -> Q5
+        (127.0, 111.76, 127.0, 116.84),   # D3 -> Q5
+        (127.0, 127.0, 127.0, 132.08),    # Q5 -> R_S3
+        (190.5, 66.04, 198.12, 66.04),    # PD1 -> U2A
+        (213.36, 66.04, 220.98, 66.04),   # U2A -> R_L1
+        (231.14, 66.04, 243.84, 66.04),   # R_L1/U2B -> ADC_AIN0_VISNIR
+        (190.5, 111.76, 198.12, 111.76),  # PD2 -> U3A
+        (213.36, 111.76, 220.98, 111.76), # U3A -> R_L2
+        (231.14, 111.76, 243.84, 111.76), # R_L2/U3B -> ADC_AIN1_SWIR
+        (190.5, 147.32, 205.74, 147.32),  # FSR1 -> ADC_AIN2_FORCE
+        (223.52, 147.32, 236.22, 147.32), # TH1 -> ADC_AIN3_TEMP
+        (276.86, 78.74, 289.56, 78.74),   # U7 -> I2C_SDA
+        (276.86, 83.82, 289.56, 83.82),   # U7 -> I2C_SCL
+        (276.86, 88.9, 289.56, 88.9),     # U7 -> ADC_RDY_IRQ
+    ]
+    wires_sexpr = "\n".join(
+        f'  (wire (pts (xy {x1} {y1}) (xy {x2} {y2})) (stroke (width 0) (type default)) (uuid "{_uid()}"))'
+        for x1, y1, x2, y2 in wire_pairs
+    )
+
     sch_text = (
         f'(kicad_sch\n'
         f'  (version 20231120)\n'
         f'  (generator "build_glucometer_kicad.py")\n'
-        f'  (generator_version "3.0")\n'
+        f'  (generator_version "3.1")\n'
         f'  (uuid "{_uid()}")\n'
         f'  (paper "A3")\n'
         f'  (title_block\n'
@@ -195,6 +257,7 @@ def build_project(out_dir: Path) -> dict[str, str]:
         f'  )\n'
         f'  (lib_symbols\n{lib_defs}\n  )\n'
         f'{chr(10).join(placed)}\n'
+        f'{wires_sexpr}\n'
         f'{labels_sexpr}\n'
         f'  (sheet_instances (path "/" (page "1")))\n'
         f')\n'
@@ -205,11 +268,23 @@ def build_project(out_dir: Path) -> dict[str, str]:
     fp_blocks = []
     for c in COMPONENTS:
         pad_lines = []
-        for p in range(1, min(c.pads, 8) + 1):
-            px = (p - 1) * 1.27 - 1.9
-            pad_lines.append(
-                f'    (pad "{p}" smd rect (at {px:.2f} 0) (size 0.8 1.2) (layers "F.Cu" "F.Paste" "F.Mask"))'
-            )
+        if "SOIC-8" in c.footprint:
+            for p in range(1, 9):
+                row_y = 2.6 if p <= 4 else -2.6
+                col_x = ((p - 1) % 4 - 1.5) * 1.27
+                pad_lines.append(f'    (pad "{p}" smd rect (at {col_x:.2f} {row_y:.2f}) (size 0.6 1.5) (layers "F.Cu" "F.Paste" "F.Mask"))')
+        elif "MSOP-10" in c.footprint:
+            for p in range(1, 11):
+                row_y = 2.2 if p <= 5 else -2.2
+                col_x = ((p - 1) % 5 - 2.0) * 0.5
+                pad_lines.append(f'    (pad "{p}" smd rect (at {col_x:.2f} {row_y:.2f}) (size 0.3 1.0) (layers "F.Cu" "F.Paste" "F.Mask"))')
+        elif "0805" in c.footprint or c.pads == 2:
+            pad_lines.append('    (pad "1" smd rect (at -0.95 0) (size 1.0 1.25) (layers "F.Cu" "F.Paste" "F.Mask"))')
+            pad_lines.append('    (pad "2" smd rect (at 0.95 0) (size 1.0 1.25) (layers "F.Cu" "F.Paste" "F.Mask"))')
+        else:
+            for p in range(1, min(c.pads, 8) + 1):
+                px = (p - 1) * 1.27 - 1.9
+                pad_lines.append(f'    (pad "{p}" smd rect (at {px:.2f} 0) (size 0.8 1.2) (layers "F.Cu" "F.Paste" "F.Mask"))')
         fp_blocks.append(
             f'  (footprint "{c.footprint}" (layer "F.Cu")\n'
             f'    (uuid "{_uid()}")\n'
@@ -220,11 +295,34 @@ def build_project(out_dir: Path) -> dict[str, str]:
             f'  )'
         )
 
+    pcb_tracks = [
+        (108.0, 148.0, 118.0, 145.0, 0.5, "F.Cu"),  # USB -> TP4056
+        (118.0, 145.0, 126.0, 146.0, 0.5, "F.Cu"),  # TP4056 -> SS14
+        (126.0, 146.0, 134.0, 146.0, 0.5, "F.Cu"),  # SS14 -> AP2112K
+        (126.0, 146.0, 125.0, 136.0, 0.4, "B.Cu"),  # Power -> LC choke
+        (125.0, 136.0, 118.0, 132.0, 0.4, "F.Cu"),  # LC choke -> MCP1700
+        (118.0, 132.0, 112.0, 124.0, 0.35, "F.Cu"), # AVDD -> U1 VREF
+        (108.0, 135.0, 120.0, 125.0, 0.25, "F.Cu"), # PD1 BPW34 -> U2 TIA
+        (120.0, 125.0, 148.0, 132.0, 0.25, "F.Cu"), # U2 -> ADS1115 AIN0
+        (108.0, 141.0, 135.0, 125.0, 0.25, "B.Cu"), # PD2 FGA-10 -> U3 TIA
+        (135.0, 125.0, 148.0, 132.0, 0.25, "B.Cu"), # U3 -> ADS1115 AIN1
+        (108.0, 128.0, 112.0, 124.0, 0.25, "F.Cu"), # FSR1 -> U1A
+        (114.0, 136.0, 148.0, 132.0, 0.25, "B.Cu"), # NTC -> ADS1115 AIN3
+        (148.0, 132.0, 164.0, 125.0, 0.25, "F.Cu"), # ADS1115 I2C/IRQ -> ESP32-S3
+        (164.0, 125.0, 164.0, 146.0, 0.25, "F.Cu"), # ESP32-S3 I2C -> OLED
+        (164.0, 125.0, 166.0, 108.0, 0.25, "F.Cu"), # ESP32-S3 SPI -> MicroSD
+        (164.0, 125.0, 112.0, 108.0, 0.25, "B.Cu"), # ESP32-S3 TDM -> Emitters
+    ]
+    tracks_sexpr = "\n".join(
+        f'  (segment (start {x1} {y1}) (end {x2} {y2}) (width {w}) (layer "{layer}") (net 0) (uuid "{_uid()}"))'
+        for x1, y1, x2, y2, w, layer in pcb_tracks
+    )
+
     pcb_text = (
         f'(kicad_pcb\n'
         f'  (version 20240108)\n'
         f'  (generator "build_glucometer_kicad.py")\n'
-        f'  (generator_version "3.0")\n'
+        f'  (generator_version "3.1")\n'
         f'  (general (thickness 1.6) (legacy_teardrops no))\n'
         f'  (paper "A4")\n'
         f'  (layers\n'
@@ -244,6 +342,7 @@ def build_project(out_dir: Path) -> dict[str, str]:
         f'  (gr_text "ANALOG ZONE (AVDD/AGND)" (at 122 103) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 1.2 1.2) (thickness 0.2))))\n'
         f'  (gr_text "DIGITAL / RF ZONE (ESP32-S3)" (at 160 103) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 1.2 1.2) (thickness 0.2))))\n'
         f'{chr(10).join(fp_blocks)}\n'
+        f'{tracks_sexpr}\n'
         f')\n'
     )
     pcb_path.write_text(pcb_text, encoding="utf-8")

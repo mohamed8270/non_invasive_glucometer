@@ -84,25 +84,74 @@ def _esc(val: str) -> str:
     return val.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def _extract_sexpr_blocks(text: str, head: str) -> list[str]:
+    """Extract top-level or nested S-expression blocks starting with `(<head> ` using balanced parens."""
+    blocks: list[str] = []
+    idx = 0
+    needle = f"({head}"
+    n = len(text)
+    while idx < n:
+        pos = text.find(needle, idx)
+        if pos == -1:
+            break
+        # Ensure token boundary after head
+        end_head = pos + len(needle)
+        if end_head < n and text[end_head] not in (" ", "\t", "\n", "\r"):
+            idx = end_head
+            continue
+        depth = 0
+        in_str = False
+        esc = False
+        j = pos
+        while j < n:
+            ch = text[j]
+            if esc:
+                esc = False
+            elif ch == "\\" and in_str:
+                esc = True
+            elif ch == '"':
+                in_str = not in_str
+            elif not in_str:
+                if ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth -= 1
+                    if depth == 0:
+                        blocks.append(text[pos : j + 1])
+                        idx = j + 1
+                        break
+            j += 1
+        else:
+            break
+    return blocks
+
+
+def _strip_lib_symbols(text: str) -> str:
+    """Remove the `(lib_symbols ...)` block cleanly using balanced parentheses."""
+    blocks = _extract_sexpr_blocks(text, "lib_symbols")
+    out = text
+    for b in blocks:
+        out = out.replace(b, "", 1)
+    return out
+
+
 def _parse_sch_symbols(text: str) -> list[dict[str, str]]:
     """Extract placed component instances (Reference, Value, Footprint, LibId) from .kicad_sch."""
-    # Split top-level placed (symbol (lib_id ...) ...) blocks outside (lib_symbols ...)
-    body = re.sub(r"\(lib_symbols\b.*?\n\t?\)", "", text, flags=re.DOTALL)
+    body = _strip_lib_symbols(text)
     symbols: list[dict[str, str]] = []
-    pattern = re.compile(
-        r'\(symbol\s+\(lib_id\s+"([^"]+)"\)\s+\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+[-\d.]+)?\)(.*?)(?=\n\s*\(symbol\s+\(lib_id|\n\s*\(wire|\n\s*\(label|\n\s*\(sheet_instances|\Z)',
-        re.DOTALL,
-    )
-    for m in pattern.finditer(body):
-        lib_id, x, y, block = m.group(1), m.group(2), m.group(3), m.group(4)
+    for block in _extract_sexpr_blocks(body, "symbol"):
+        lib_m = re.search(r'\(lib_id\s+"([^"]+)"\)', block)
+        at_m = re.search(r'\(at\s+([-\d.]+)\s+([-\d.]+)', block)
+        if not (lib_m and at_m):
+            continue
         ref_m = re.search(r'\(property\s+"Reference"\s+"([^"]*)"', block)
         val_m = re.search(r'\(property\s+"Value"\s+"([^"]*)"', block)
         fp_m = re.search(r'\(property\s+"Footprint"\s+"([^"]*)"', block)
         symbols.append(
             {
-                "lib_id": lib_id,
-                "x": x,
-                "y": y,
+                "lib_id": lib_m.group(1),
+                "x": at_m.group(1),
+                "y": at_m.group(2),
                 "reference": ref_m.group(1) if ref_m else "",
                 "value": val_m.group(1) if val_m else "",
                 "footprint": fp_m.group(1) if fp_m else "",
@@ -421,9 +470,9 @@ def render_pcb_svg_py(pcb_path: str, output_svg_path: str | None = None) -> dict
         return {"ok": False, "error": f"File not found: {pcb_path}"}
     text = path.read_text(encoding="utf-8", errors="replace")
 
-    rects = re.findall(r'\(gr_rect\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\).*?layer\s+"Edge\.Cuts"', text)
-    footprints = re.findall(r'\(footprint\s+"([^"]+)"[^)]*\(layer\s+"([^"]+)"\)[^)]*\(at\s+([-\d.]+)\s+([-\d.]+)', text)
-    segments = re.findall(r'\(segment\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(layer\s+"([^"]+)"\)', text)
+    rect_blocks = [b for b in _extract_sexpr_blocks(text, "gr_rect") if 'layer "Edge.Cuts"' in b]
+    fp_blocks = _extract_sexpr_blocks(text, "footprint")
+    seg_blocks = _extract_sexpr_blocks(text, "segment")
 
     ox, oy, scale = 90.0, 90.0, 10.0
     svg_parts = [
@@ -431,28 +480,51 @@ def render_pcb_svg_py(pcb_path: str, output_svg_path: str | None = None) -> dict
         '<rect x="0" y="0" width="1100" height="800" fill="#0f172a"/>',
         f'<text x="20" y="28" font-size="16" font-weight="bold" fill="#f8fafc">KiCad PCB Layout Preview: {path.name}</text>',
     ]
-    for x1, y1, x2, y2 in rects:
-        rx, ry = (float(x1) - ox) * scale, (float(y1) - oy) * scale
-        rw, rh = (float(x2) - float(x1)) * scale, (float(y2) - float(y1)) * scale
+    for b in rect_blocks:
+        m = re.search(r'\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)', b)
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(float, m.groups())
+        rx, ry = (x1 - ox) * scale, (y1 - oy) * scale
+        rw, rh = (x2 - x1) * scale, (y2 - y1) * scale
         svg_parts.append(f'<rect x="{rx}" y="{ry}" width="{rw}" height="{rh}" fill="#064e3b" stroke="#facc15" stroke-width="2.5"/>')
 
-    for x1, y1, x2, y2, layer in segments:
+    track_count = 0
+    for b in seg_blocks:
+        m = re.search(r'\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\)', b)
+        lm = re.search(r'\(layer\s+"([^"]+)"\)', b)
+        if not m:
+            continue
+        track_count += 1
+        x1, y1, x2, y2 = map(float, m.groups())
+        layer = lm.group(1) if lm else "F.Cu"
         color = "#ef4444" if layer == "F.Cu" else "#3b82f6"
         svg_parts.append(
-            f'<line x1="{(float(x1)-ox)*scale}" y1="{(float(y1)-oy)*scale}" x2="{(float(x2)-ox)*scale}" y2="{(float(y2)-oy)*scale}" stroke="{color}" stroke-width="2.2"/>'
+            f'<line x1="{(x1-ox)*scale}" y1="{(y1-oy)*scale}" x2="{(x2-ox)*scale}" y2="{(y2-oy)*scale}" stroke="{color}" stroke-width="2.2"/>'
         )
 
-    for fp_name, layer, fx, fy in footprints:
-        cx, cy = (float(fx) - ox) * scale, (float(fy) - oy) * scale
+    fp_count = 0
+    for b in fp_blocks:
+        fm = re.search(r'\(footprint\s+"([^"]+)"', b)
+        lm = re.search(r'\(layer\s+"([^"]+)"\)', b)
+        am = re.search(r'\(at\s+([-\d.]+)\s+([-\d.]+)', b)
+        rm = re.search(r'\(property\s+"Reference"\s+"([^"]*)"', b)
+        if not (fm and am):
+            continue
+        fp_count += 1
+        fx, fy = float(am.group(1)), float(am.group(2))
+        layer = lm.group(1) if lm else "F.Cu"
+        label = rm.group(1) if rm else fm.group(1).split(":")[-1][:10]
+        cx, cy = (fx - ox) * scale, (fy - oy) * scale
         color = "#fca5a5" if layer == "F.Cu" else "#93c5fd"
         svg_parts.append(f'<rect x="{cx-16}" y="{cy-10}" width="32" height="20" fill="none" stroke="{color}" stroke-width="1.5"/>')
-        svg_parts.append(f'<text x="{cx}" y="{cy+3}" text-anchor="middle" font-size="8" fill="#f8fafc">{fp_name.split(":")[-1][:12]}</text>')
+        svg_parts.append(f'<text x="{cx}" y="{cy+3}" text-anchor="middle" font-size="8" fill="#f8fafc">{label}</text>')
 
     svg_parts.append("</svg>")
     out_path = Path(output_svg_path) if output_svg_path else path.with_suffix(".pcb_preview.svg")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(svg_parts), encoding="utf-8")
-    return {"ok": True, "svg_path": str(out_path), "footprints": len(footprints), "tracks": len(segments)}
+    return {"ok": True, "svg_path": str(out_path), "footprints": fp_count, "tracks": track_count}
 
 
 @mcp.tool()

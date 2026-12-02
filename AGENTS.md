@@ -19,6 +19,7 @@ Agents working in this repository act as **applied biomedical hardware/ML scient
 ├── AGENTS.md                        # Instructions & guardrails for AI agents
 ├── project_context.md               # Deep analysis of 1.0, 2.0, bugs, & R&D roadmap
 ├── research_links.txt               # Verified existing & 2024-2026 research URLs/DOIs
+├── sync_and_build.py                # One-command V3.0 KiCad build, SVG preview & safe Git sync
 ├── .gitignore                       # Blocks secrets, teammate PII, volunteer health data, >50MB media
 ├── non_invasive_glucometer_1_0/     # SIH 2022 archive (Arduino sketches, 3D STL, BOMs, papers, thesis)
 │   ├── 4_dat_iot_serial/            # ESP8266 ThingSpeak serial uploader

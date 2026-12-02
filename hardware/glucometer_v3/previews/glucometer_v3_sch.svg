@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1188" width="1680" height="1188" font-family="Consolas, monospace">
+<rect x="0" y="0" width="1680" height="1188" fill="#ffffff"/>
+<text x="24" y="30" font-size="16" font-weight="bold" fill="#0f172a">KiCad Schematic Preview: glucometer_v3.kicad_sch</text>
+<line x1="193.04" y1="162.56" x2="233.68" y2="162.56" stroke="#16a34a" stroke-width="2"/>
+<line x1="294.64" y1="162.56" x2="314.96" y2="162.56" stroke="#16a34a" stroke-width="2"/>
+<line x1="375.92" y1="162.56" x2="396.24" y2="162.56" stroke="#16a34a" stroke-width="2"/>
+<line x1="457.2" y1="162.56" x2="467.36" y2="152.4" stroke="#16a34a" stroke-width="2"/>
+<line x1="426.72" y1="193.04" x2="426.72" y2="254.0" stroke="#16a34a" stroke-width="2"/>
+<line x1="457.2" y1="264.16" x2="477.52" y2="264.16" stroke="#16a34a" stroke-width="2"/>
+<line x1="538.48" y1="264.16" x2="548.64" y2="254.0" stroke="#16a34a" stroke-width="2"/>
+<line x1="568.96" y1="233.68" x2="568.96" y2="294.64" stroke="#16a34a" stroke-width="2"/>
+<line x1="568.96" y1="264.16" x2="589.28" y2="264.16" stroke="#16a34a" stroke-width="2"/>
+<line x1="629.92" y1="264.16" x2="650.24" y2="254.0" stroke="#16a34a" stroke-width="2"/>
+<line x1="132.08" y1="487.68" x2="152.4" y2="487.68" stroke="#16a34a" stroke-width="2"/>
+<line x1="193.04" y1="487.68" x2="233.68" y2="487.68" stroke="#16a34a" stroke-width="2"/>
+<line x1="264.16" y1="447.04" x2="264.16" y2="467.36" stroke="#16a34a" stroke-width="2"/>
+<line x1="264.16" y1="508.0" x2="264.16" y2="528.32" stroke="#16a34a" stroke-width="2"/>
+<line x1="284.48" y1="487.68" x2="294.64" y2="487.68" stroke="#16a34a" stroke-width="2"/>
+<line x1="325.12" y1="487.68" x2="355.6" y2="487.68" stroke="#16a34a" stroke-width="2"/>
+<line x1="386.08" y1="447.04" x2="386.08" y2="467.36" stroke="#16a34a" stroke-width="2"/>
+<line x1="386.08" y1="508.0" x2="386.08" y2="528.32" stroke="#16a34a" stroke-width="2"/>
+<line x1="406.4" y1="487.68" x2="416.56" y2="487.68" stroke="#16a34a" stroke-width="2"/>
+<line x1="447.04" y1="487.68" x2="477.52" y2="487.68" stroke="#16a34a" stroke-width="2"/>
+<line x1="508.0" y1="447.04" x2="508.0" y2="467.36" stroke="#16a34a" stroke-width="2"/>
+<line x1="508.0" y1="508.0" x2="508.0" y2="528.32" stroke="#16a34a" stroke-width="2"/>
+<line x1="762.0" y1="264.16" x2="792.48" y2="264.16" stroke="#16a34a" stroke-width="2"/>
+<line x1="853.44" y1="264.16" x2="883.92" y2="264.16" stroke="#16a34a" stroke-width="2"/>
+<line x1="924.56" y1="264.16" x2="975.36" y2="264.16" stroke="#16a34a" stroke-width="2"/>
+<line x1="762.0" y1="447.04" x2="792.48" y2="447.04" stroke="#16a34a" stroke-width="2"/>
+<line x1="853.44" y1="447.04" x2="883.92" y2="447.04" stroke="#16a34a" stroke-width="2"/>
+<line x1="924.56" y1="447.04" x2="975.36" y2="447.04" stroke="#16a34a" stroke-width="2"/>
+<line x1="762.0" y1="589.28" x2="822.96" y2="589.28" stroke="#16a34a" stroke-width="2"/>
+<line x1="894.08" y1="589.28" x2="944.88" y2="589.28" stroke="#16a34a" stroke-width="2"/>
+<line x1="1107.44" y1="314.96" x2="1158.24" y2="314.96" stroke="#16a34a" stroke-width="2"/>
+<line x1="1107.44" y1="335.28" x2="1158.24" y2="335.28" stroke="#16a34a" stroke-width="2"/>
+<line x1="1107.44" y1="355.6" x2="1158.24" y2="355.6" stroke="#16a34a" stroke-width="2"/>
+<rect x="128.56" y="144.56" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="162.56" y="160.56" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J1</text>
+<text x="162.56" y="173.56" text-anchor="middle" font-size="9" fill="#0369a1">USB_C_Receptac</text>
+<rect x="230.16000000000003" y="144.56" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="264.16" y="160.56" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U4</text>
+<text x="264.16" y="173.56" text-anchor="middle" font-size="9" fill="#0369a1">TP4056</text>
+<rect x="230.16000000000003" y="215.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="264.16" y="231.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_PROG</text>
+<text x="264.16" y="244.68" text-anchor="middle" font-size="9" fill="#0369a1">1.2k</text>
+<rect x="311.44" y="144.56" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="345.44" y="160.56" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">D4</text>
+<text x="345.44" y="173.56" text-anchor="middle" font-size="9" fill="#0369a1">SS14</text>
+<rect x="392.72" y="144.56" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="426.72" y="160.56" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U5</text>
+<text x="426.72" y="173.56" text-anchor="middle" font-size="9" fill="#0369a1">AP2112K-3.3</text>
+<rect x="392.72" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="426.72" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">L1</text>
+<text x="426.72" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">10uH</text>
+<rect x="474.0" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="508.0" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U6</text>
+<text x="508.0" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">MCP1700-3.3</text>
+<rect x="575.6" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="609.6" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U1</text>
+<text x="609.6" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">MCP6002</text>
+<rect x="534.96" y="195.36" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="568.96" y="211.36" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R1</text>
+<text x="568.96" y="224.36" text-anchor="middle" font-size="9" fill="#0369a1">10k_1%</text>
+<rect x="534.96" y="296.96" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="568.96" y="312.96" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R2</text>
+<text x="568.96" y="325.96" text-anchor="middle" font-size="9" fill="#0369a1">10k_1%</text>
+<rect x="555.28" y="296.96" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="589.28" y="312.96" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C1</text>
+<text x="589.28" y="325.96" text-anchor="middle" font-size="9" fill="#0369a1">1uF</text>
+<rect x="230.16000000000003" y="408.72" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="264.16" y="424.72" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">D1</text>
+<text x="264.16" y="437.72" text-anchor="middle" font-size="9" fill="#0369a1">LED_660nm</text>
+<rect x="230.16000000000003" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="264.16" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">Q1</text>
+<text x="264.16" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">2N2222A</text>
+<rect x="179.36" y="500.15999999999997" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="213.36" y="516.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">Q2</text>
+<text x="213.36" y="529.16" text-anchor="middle" font-size="9" fill="#0369a1">BC547</text>
+<rect x="138.72" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="172.72" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R3</text>
+<text x="172.72" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">1k</text>
+<rect x="230.16000000000003" y="530.64" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="264.16" y="546.64" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_S1</text>
+<text x="264.16" y="559.64" text-anchor="middle" font-size="9" fill="#0369a1">33R_1%</text>
+<rect x="352.08" y="408.72" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="386.08" y="424.72" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">D2</text>
+<text x="386.08" y="437.72" text-anchor="middle" font-size="9" fill="#0369a1">LED_940nm_IR33</text>
+<rect x="352.08" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="386.08" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">Q3</text>
+<text x="386.08" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">2N2222A</text>
+<rect x="301.28" y="500.15999999999997" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="335.28" y="516.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">Q4</text>
+<text x="335.28" y="529.16" text-anchor="middle" font-size="9" fill="#0369a1">BC547</text>
+<rect x="270.8" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="304.8" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R5</text>
+<text x="304.8" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">1k</text>
+<rect x="352.08" y="530.64" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="386.08" y="546.64" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_S2</text>
+<text x="386.08" y="559.64" text-anchor="middle" font-size="9" fill="#0369a1">22R_1%</text>
+<rect x="474.0" y="408.72" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="508.0" y="424.72" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">D3</text>
+<text x="508.0" y="437.72" text-anchor="middle" font-size="9" fill="#0369a1">LED_1450nm_SWI</text>
+<rect x="474.0" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="508.0" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">Q5</text>
+<text x="508.0" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">2N2222A</text>
+<rect x="423.2" y="500.15999999999997" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="457.2" y="516.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">Q6</text>
+<text x="457.2" y="529.16" text-anchor="middle" font-size="9" fill="#0369a1">BC547</text>
+<rect x="392.72" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="426.72" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R7</text>
+<text x="426.72" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">1k</text>
+<rect x="474.0" y="530.64" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="508.0" y="546.64" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_S3</text>
+<text x="508.0" y="559.64" text-anchor="middle" font-size="9" fill="#0369a1">22R_1%</text>
+<rect x="697.52" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="731.52" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">PD1</text>
+<text x="731.52" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">BPW34</text>
+<rect x="788.96" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="822.96" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U2</text>
+<text x="822.96" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">MCP6002</text>
+<rect x="788.96" y="185.2" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="822.96" y="201.2" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_FA</text>
+<text x="822.96" y="214.2" text-anchor="middle" font-size="9" fill="#0369a1">100k_1%</text>
+<rect x="829.6" y="185.2" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="863.6" y="201.2" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C_FA</text>
+<text x="863.6" y="214.2" text-anchor="middle" font-size="9" fill="#0369a1">47pF</text>
+<rect x="870.24" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="904.24" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_L1</text>
+<text x="904.24" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">10k</text>
+<rect x="900.72" y="286.8" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="934.72" y="302.8" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C_L1</text>
+<text x="934.72" y="315.8" text-anchor="middle" font-size="9" fill="#0369a1">4.7nF</text>
+<rect x="697.52" y="429.04" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="731.52" y="445.04" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">PD2</text>
+<text x="731.52" y="458.04" text-anchor="middle" font-size="9" fill="#0369a1">FGA-10_InGaAs</text>
+<rect x="788.96" y="429.04" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="822.96" y="445.04" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U3</text>
+<text x="822.96" y="458.04" text-anchor="middle" font-size="9" fill="#0369a1">MCP6002</text>
+<rect x="788.96" y="368.08" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="822.96" y="384.08" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_FB</text>
+<text x="822.96" y="397.08" text-anchor="middle" font-size="9" fill="#0369a1">220k_1%</text>
+<rect x="829.6" y="368.08" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="863.6" y="384.08" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C_FB</text>
+<text x="863.6" y="397.08" text-anchor="middle" font-size="9" fill="#0369a1">47pF</text>
+<rect x="870.24" y="429.04" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="904.24" y="445.04" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_L2</text>
+<text x="904.24" y="458.04" text-anchor="middle" font-size="9" fill="#0369a1">10k</text>
+<rect x="900.72" y="469.68" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="934.72" y="485.68" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C_L2</text>
+<text x="934.72" y="498.68" text-anchor="middle" font-size="9" fill="#0369a1">4.7nF</text>
+<rect x="697.52" y="571.28" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="731.52" y="587.28" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">FSR1</text>
+<text x="731.52" y="600.28" text-anchor="middle" font-size="9" fill="#0369a1">FSR-402</text>
+<rect x="748.32" y="611.92" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="782.32" y="627.92" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R9</text>
+<text x="782.32" y="640.92" text-anchor="middle" font-size="9" fill="#0369a1">10k_1%</text>
+<rect x="839.76" y="611.92" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="873.76" y="627.92" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">TH1</text>
+<text x="873.76" y="640.92" text-anchor="middle" font-size="9" fill="#0369a1">NTC_10k_3950</text>
+<rect x="839.76" y="550.96" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="873.76" y="566.96" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R10</text>
+<text x="873.76" y="579.96" text-anchor="middle" font-size="9" fill="#0369a1">10k_0.1%</text>
+<rect x="880.4" y="611.92" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="914.4" y="627.92" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C_T</text>
+<text x="914.4" y="640.92" text-anchor="middle" font-size="9" fill="#0369a1">100nF</text>
+<rect x="1042.96" y="286.8" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1076.96" y="302.8" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U7</text>
+<text x="1076.96" y="315.8" text-anchor="middle" font-size="9" fill="#0369a1">ADS1115IDGS</text>
+<rect x="1246.16" y="337.6" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1280.16" y="353.6" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">U8</text>
+<text x="1280.16" y="366.6" text-anchor="middle" font-size="9" fill="#0369a1">ESP32-S3-WROOM</text>
+<rect x="1246.16" y="561.12" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1280.16" y="577.12" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J2</text>
+<text x="1280.16" y="590.12" text-anchor="middle" font-size="9" fill="#0369a1">OLED_SH1106_1.</text>
+<rect x="1388.4" y="561.12" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1422.4" y="577.12" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J3</text>
+<text x="1422.4" y="590.12" text-anchor="middle" font-size="9" fill="#0369a1">MicroSD_SPI</text>
+<rect x="1388.4" y="439.2" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1422.4" y="455.2" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">BZ1</text>
+<text x="1422.4" y="468.2" text-anchor="middle" font-size="9" fill="#0369a1">Piezo_Buzzer</text>
+<text x="470.36" y="149.4" font-size="10" font-weight="bold" fill="#2563eb">VDD_3V3</text>
+<text x="236.68" y="403.4" font-size="10" font-weight="bold" fill="#2563eb">VDD_3V3</text>
+<text x="1252.68" y="322.12" font-size="10" font-weight="bold" fill="#2563eb">VDD_3V3</text>
+<text x="551.64" y="251.0" font-size="10" font-weight="bold" fill="#2563eb">AVDD_3V3</text>
+<text x="795.48" y="230.68" font-size="10" font-weight="bold" fill="#2563eb">AVDD_3V3</text>
+<text x="1049.48" y="271.32" font-size="10" font-weight="bold" fill="#2563eb">AVDD_3V3</text>
+<text x="653.24" y="251.0" font-size="10" font-weight="bold" fill="#2563eb">VREF_1V65</text>
+<text x="704.04" y="261.16" font-size="10" font-weight="bold" fill="#2563eb">VREF_1V65</text>
+<text x="704.04" y="444.04" font-size="10" font-weight="bold" fill="#2563eb">VREF_1V65</text>
+<text x="135.08" y="484.68" font-size="10" font-weight="bold" fill="#2563eb">TDM_660</text>
+<text x="1252.68" y="342.44" font-size="10" font-weight="bold" fill="#2563eb">TDM_660</text>
+<text x="287.48" y="484.68" font-size="10" font-weight="bold" fill="#2563eb">TDM_940</text>
+<text x="1252.68" y="352.6" font-size="10" font-weight="bold" fill="#2563eb">TDM_940</text>
+<text x="409.4" y="484.68" font-size="10" font-weight="bold" fill="#2563eb">TDM_1450</text>
+<text x="1252.68" y="362.76" font-size="10" font-weight="bold" fill="#2563eb">TDM_1450</text>
+<text x="978.36" y="261.16" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN0_VISNIR</text>
+<text x="1049.48" y="291.64" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN0_VISNIR</text>
+<text x="978.36" y="444.04" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN1_SWIR</text>
+<text x="1049.48" y="301.8" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN1_SWIR</text>
+<text x="825.96" y="586.28" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN2_FORCE</text>
+<text x="1049.48" y="311.96" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN2_FORCE</text>
+<text x="947.88" y="586.28" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN3_TEMP</text>
+<text x="1049.48" y="322.12" font-size="10" font-weight="bold" fill="#2563eb">ADC_AIN3_TEMP</text>
+<text x="1161.24" y="311.96" font-size="10" font-weight="bold" fill="#2563eb">I2C_SDA</text>
+<text x="1252.68" y="383.08" font-size="10" font-weight="bold" fill="#2563eb">I2C_SDA</text>
+<text x="1252.68" y="565.96" font-size="10" font-weight="bold" fill="#2563eb">I2C_SDA</text>
+<text x="1161.24" y="332.28" font-size="10" font-weight="bold" fill="#2563eb">I2C_SCL</text>
+<text x="1252.68" y="393.24" font-size="10" font-weight="bold" fill="#2563eb">I2C_SCL</text>
+<text x="1252.68" y="576.12" font-size="10" font-weight="bold" fill="#2563eb">I2C_SCL</text>
+<text x="1161.24" y="352.6" font-size="10" font-weight="bold" fill="#2563eb">ADC_RDY_IRQ</text>
+<text x="1252.68" y="372.92" font-size="10" font-weight="bold" fill="#2563eb">ADC_RDY_IRQ</text>
+</svg>
