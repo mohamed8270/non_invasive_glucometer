@@ -71,6 +71,7 @@ __pycache__/
 venv/
 build/
 dist/
+ci_kicad_outputs/
 arduino_tools/
 *.log
 .DS_Store

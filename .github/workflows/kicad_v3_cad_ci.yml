@@ -1,0 +1,161 @@
+name: KiCad V3.0 Schematic, PCB, Fab & 3D Viewer Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      pcb_render_side:
+        description: "3D PCB Render Side(s)"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - top
+          - bottom
+      strict_drc_gate:
+        description: "Fail workflow if kicad-cli DRC reports violations"
+        required: true
+        default: false
+        type: boolean
+
+jobs:
+  python_cad_sim_and_stls:
+    name: Pure-Python CAD, AFE Simulation, STLs & Buying PDF
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install Python verification & simulation packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install kiutils numpy scipy matplotlib pymupdf mcp
+
+      - name: Build KiCad V3.0 files, STLs, AFE Sim & Buying Guide PDF
+        run: python sync_and_build.py --no-git
+
+      - name: Upload Pure-Python Previews, STLs & Buying PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: glucometer-v3-python-cad-sim-enclosure
+          path: |
+            components_to_buy.pdf
+            hardware/glucometer_v3/glucometer_v3_bom_grouped.csv
+            hardware/glucometer_v3/enclosure/*.stl
+            hardware/glucometer_v3/previews/*
+          retention-days: 30
+
+  kicad_headless_sch_pcb_3d:
+    name: KiCad 9 Headless Schematic, PCB Gerbers & 3D Viewer
+    runs-on: ubuntu-latest
+    needs: python_cad_sim_and_stls
+
+    container:
+      image: kicad/kicad:9.0
+      options: --user root
+
+    env:
+      SCH_FILE: hardware/glucometer_v3/glucometer_v3.kicad_sch
+      PCB_FILE: hardware/glucometer_v3/glucometer_v3.kicad_pcb
+      OUT_DIR: ci_kicad_outputs
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: "llvmpipe"
+      QT_QPA_PLATFORM: "offscreen"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify KiCad CLI & create output folders
+        run: |
+          kicad-cli version
+          mkdir -p "$OUT_DIR/schematic" "$OUT_DIR/pcb/gerbers" "$OUT_DIR/pcb/drill" "$OUT_DIR/3d"
+
+      - name: Install headless OpenGL/Xvfb & zip utilities (best effort)
+        run: |
+          apt-get update -qq && apt-get install -y -qq xvfb zip mesa-utils libgl1-mesa-dri >/dev/null || true
+
+      - name: Schematic Capture Export (SVG, PDF, ERC & BOM)
+        run: |
+          kicad-cli sch export svg --output "$OUT_DIR/schematic" "$SCH_FILE"
+          kicad-cli sch export pdf --output "$OUT_DIR/schematic/glucometer_v3_schematic.pdf" "$SCH_FILE"
+          kicad-cli sch erc --format json --severity-all --output "$OUT_DIR/schematic/glucometer_v3.erc.json" "$SCH_FILE" || true
+          kicad-cli sch export python-bom --output "$OUT_DIR/schematic/glucometer_v3_kicad_bom.xml" "$SCH_FILE" || true
+
+      - name: PCB Zone Fill & Full KiCad DRC
+        run: |
+          if [ "${{ inputs.strict_drc_gate }}" = "true" ]; then
+            kicad-cli pcb drc --refill-zones --save-board --format json --severity-all --exit-code-violations --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE"
+          else
+            kicad-cli pcb drc --refill-zones --save-board --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" || true
+          fi
+
+      - name: PCB Fabrication Exports (Gerbers, Excellon Drill, CPL, SVG & PDF)
+        run: |
+          kicad-cli pcb export gerbers --output "$OUT_DIR/pcb/gerbers/" "$PCB_FILE"
+          kicad-cli pcb export drill --format excellon --excellon-units mm --generate-map --output "$OUT_DIR/pcb/drill/" "$PCB_FILE"
+          kicad-cli pcb export pos --format csv --units mm --output "$OUT_DIR/pcb/glucometer_v3_cpl_pos.csv" "$PCB_FILE"
+          kicad-cli pcb export svg --layers "F.Cu,B.Cu,F.SilkS,F.Mask,Edge.Cuts" --output "$OUT_DIR/pcb/glucometer_v3_pcb_kicad.svg" "$PCB_FILE"
+          kicad-cli pcb export pdf --layers "F.Cu,B.Cu,F.SilkS,Edge.Cuts" --output "$OUT_DIR/pcb/glucometer_v3_pcb_kicad.pdf" "$PCB_FILE"
+          if command -v zip >/dev/null 2>&1; then
+            (cd "$OUT_DIR/pcb" && zip -r glucometer_v3_fab_package.zip gerbers drill glucometer_v3_cpl_pos.csv)
+          fi
+
+      - name: 3D Viewer Exports (STEP, GLB & Raytraced Renders)
+        run: |
+          kicad-cli pcb export step --include-tracks --include-zones --force --output "$OUT_DIR/3d/glucometer_v3.step" "$PCB_FILE" || \
+            kicad-cli pcb export step --board-only --force --output "$OUT_DIR/3d/glucometer_v3_board_only.step" "$PCB_FILE"
+          kicad-cli pcb export glb --include-tracks --include-zones --force --output "$OUT_DIR/3d/glucometer_v3.glb" "$PCB_FILE" || \
+            kicad-cli pcb export glb --board-only --force --output "$OUT_DIR/3d/glucometer_v3_board_only.glb" "$PCB_FILE"
+
+          RENDER_CMD="kicad-cli pcb render"
+          if command -v xvfb-run >/dev/null 2>&1; then
+            RENDER_CMD="xvfb-run -a kicad-cli pcb render"
+          fi
+
+          if [ "${{ inputs.pcb_render_side }}" = "both" ] || [ "${{ inputs.pcb_render_side }}" = "top" ]; then
+            $RENDER_CMD --side top --width 1920 --height 1080 --background opaque --quality basic --output "$OUT_DIR/3d/kicad_3d_top.png" "$PCB_FILE" || true
+          fi
+          if [ "${{ inputs.pcb_render_side }}" = "both" ] || [ "${{ inputs.pcb_render_side }}" = "bottom" ]; then
+            $RENDER_CMD --side bottom --width 1920 --height 1080 --background opaque --quality basic --output "$OUT_DIR/3d/kicad_3d_bottom.png" "$PCB_FILE" || true
+          fi
+
+      - name: Write GitHub Step Summary
+        run: |
+          {
+            echo "## KiCad 9 Headless CI/CD Summary"
+            echo "- **KiCad CLI:** \`$(kicad-cli version)\`"
+            echo "- **Schematic outputs:** \`$OUT_DIR/schematic/\` (SVG, PDF, ERC JSON, XML BOM)"
+            echo "- **PCB & Fab outputs:** \`$OUT_DIR/pcb/\` (DRC JSON, Gerbers, Excellon Drills, CPL Positions CSV, SVG/PDF)"
+            echo "- **3D Viewer outputs:** \`$OUT_DIR/3d/\` (STEP, GLB, Top/Bottom 3D Renders)"
+            echo ""
+            echo "### Generated Files"
+            find "$OUT_DIR" -maxdepth 3 -type f | sort | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Schematic Capture Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad9-schematic-capture
+          path: ci_kicad_outputs/schematic/
+          retention-days: 30
+
+      - name: Upload PCB Layout & Fab Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad9-pcb-layout-and-gerbers
+          path: ci_kicad_outputs/pcb/
+          retention-days: 30
+
+      - name: Upload 3D Viewer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad9-3d-viewer-models
+          path: ci_kicad_outputs/3d/
+          retention-days: 30
