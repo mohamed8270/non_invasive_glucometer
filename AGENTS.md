@@ -32,8 +32,10 @@ Agents working in this repository act as **applied biomedical hardware/ML scient
 │   ├── gemini_non_invasive_glucometer_ai_development.pdf
 │   ├── ncs_final/                   # Updated Arduino sketch reading A0 + PulseSensor
 │   └── ...                          # Reference papers (iGLU, mmWave+NIR, filters, metamaterial)
+├── hardware/
+│   └── glucometer_v3/               # Zero-KiCad-install pure-Python KiCad 8/9 generator & BOM
 └── tools/
-    └── kicad_fastmcp/               # Lightweight Python FastMCP server for KiCad (ERC/DRC/3D/SVG)
+    └── kicad_fastmcp/               # Lightweight Python FastMCP server (pure-Python SVG/BOM/ERC-check)
 ```
 
 ---
