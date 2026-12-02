@@ -1,5 +1,7 @@
 Ref,Value,Footprint,Lib_Symbol,Use_Case
-J1,USB_C_Receptacle,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,Connector:USB_C_Receptacle_USB2.0_16P,5V USB-C power & native USB data
+J1,USB_C_Receptacle,Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12,Connector:USB_C_Receptacle_USB2.0_16P,5V USB-C power & native USB flashing/data
+R_CC1,5.1k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,USB-C CC1 5V sink identification pull-down
+R_CC2,5.1k_1%,Resistor_SMD:R_0805_2012Metric,Device:R,USB-C CC2 5V sink identification pull-down
 J_BAT,LiPo_3.7V,Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,Connector_Generic:Conn_01x02,3.7V Li-Po battery connector
 U4,TP4056,Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm,Battery_Management:TP4056,1A single-cell Li-Po charger
 R_PROG,1.2k,Resistor_SMD:R_0805_2012Metric,Device:R,TP4056 1A charge current set
@@ -65,6 +67,9 @@ R_EN,10k,Resistor_SMD:R_0805_2012Metric,Device:R,ESP32-S3 EN pull-up
 C_EN,1uF,Capacitor_SMD:C_0805_2012Metric,Device:C,ESP32-S3 EN RC reset delay
 C_MCU1,10uF,Capacitor_SMD:C_0805_2012Metric,Device:C,ESP32-S3 bulk decoupling
 C_MCU2,100nF,Capacitor_SMD:C_0805_2012Metric,Device:C,ESP32-S3 HF decoupling
+B_BOOT,BTN_Boot_IO0,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push,Hold BOOT + tap RST to flash via USB-C
+B_RST,BTN_Reset_EN,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push,Hardware chip reset (EN)
+J_UART,UART0_Prog,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connector_Generic:Conn_01x04,Backup 3.3V UART0 programming & serial header
 J2,OLED_SH1106_1.3,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,Connector_Generic:Conn_01x04,Standalone I2C 1.3in OLED display
 J3,MicroSD_SPI,Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5,Connector:Micro_SD_Card,Anonymized raw PPG waveform logger
 B1,BTN_Measure,Button_Switch_THT:SW_PUSH_6mm,Switch:SW_Push,Start measurement / log button

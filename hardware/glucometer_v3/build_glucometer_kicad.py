@@ -86,32 +86,42 @@ NET_NAMES: list[str] = [
     "BUZZ_SINK",
     "USB_DM",
     "USB_DP",
+    "USB_CC1",
+    "USB_CC2",
     "MCU_EN",
+    "MCU_BOOT",
+    "UART_TX",
+    "UART_RX",
 ]
 NET_IDX = {name: i for i, name in enumerate(NET_NAMES)}
 
 
 def _esp32_nets() -> tuple[str, ...]:
-    pins = ["DGND"] * 41
-    pins[0] = "DGND"         # P1 GND
-    pins[1] = "VDD_3V3"      # P2 3V3
-    pins[2] = "MCU_EN"       # P3 EN
-    pins[3] = "TDM_660"      # P4 GPIO4
-    pins[4] = "TDM_940"      # P5 GPIO5
-    pins[5] = "TDM_1450"     # P6 GPIO6
-    pins[6] = "ADC_RDY_IRQ"  # P7 GPIO7
-    pins[7] = "I2C_SDA"      # P8 GPIO8
-    pins[8] = "I2C_SCL"      # P9 GPIO9
-    pins[9] = "SD_CS"        # P10 GPIO10
-    pins[10] = "SD_MOSI"     # P11 GPIO11
-    pins[11] = "SD_CLK"      # P12 GPIO12
-    pins[12] = "SD_MISO"     # P13 GPIO13
-    pins[13] = "BTN_MEAS"    # P14 GPIO14
-    pins[14] = "BTN_CAL"     # P15 GPIO15
-    pins[15] = "BTN_MODE"    # P16 GPIO16
-    pins[16] = "BUZZ_CTRL"   # P17 GPIO17
-    pins[21] = "USB_DM"      # P22 GPIO19
-    pins[22] = "USB_DP"      # P23 GPIO20
+    # Official Espressif ESP32-S3-WROOM-1 pins 1..41 (0-indexed: pins[pin_no - 1])
+    # Leave unconnected GPIOs/strapping pins as "" (never short unused pins to DGND!).
+    pins = [""] * 41
+    pins[0] = "DGND"         # P1  GND
+    pins[1] = "VDD_3V3"      # P2  3V3
+    pins[2] = "MCU_EN"       # P3  EN
+    pins[3] = "TDM_660"      # P4  GPIO4
+    pins[4] = "TDM_940"      # P5  GPIO5
+    pins[5] = "TDM_1450"     # P6  GPIO6
+    pins[6] = "ADC_RDY_IRQ"  # P7  GPIO7
+    pins[7] = "BTN_CAL"      # P8  GPIO15
+    pins[8] = "BTN_MODE"     # P9  GPIO16
+    pins[9] = "BUZZ_CTRL"    # P10 GPIO17
+    pins[11] = "I2C_SDA"     # P12 GPIO8
+    pins[12] = "USB_DM"      # P13 GPIO19 (Native USB D-)
+    pins[13] = "USB_DP"      # P14 GPIO20 (Native USB D+)
+    pins[16] = "I2C_SCL"     # P17 GPIO9
+    pins[17] = "SD_CS"       # P18 GPIO10
+    pins[18] = "SD_MOSI"     # P19 GPIO11
+    pins[19] = "SD_CLK"      # P20 GPIO12
+    pins[20] = "SD_MISO"     # P21 GPIO13
+    pins[21] = "BTN_MEAS"    # P22 GPIO14
+    pins[26] = "MCU_BOOT"    # P27 GPIO0 (Boot / Download Mode strapping)
+    pins[35] = "UART_RX"     # P36 RXD0 / GPIO44 (Backup UART flash/console)
+    pins[36] = "UART_TX"     # P37 TXD0 / GPIO43 (Backup UART flash/console)
     pins[39] = "DGND"        # P40 GND
     pins[40] = "DGND"        # P41 Thermal EP
     return tuple(pins)
@@ -121,8 +131,12 @@ COMPONENTS: list[Comp] = [
     # --- Power Management & Isolation ---
     Comp("J1", "USB_C_Receptacle", "Connector:USB_C_Receptacle_USB2.0_16P", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "USBC_16",
          38.1, 38.1, 112.5, 155.5,
-         ("DGND", "VBUS_5V", "DGND", "USB_DP", "USB_DM", "USB_DM", "USB_DP", "VBUS_5V", "DGND", "DGND", "DGND", "DGND", "DGND", "DGND", "DGND", "DGND"),
-         "5V USB-C power & native USB data"),
+         ("DGND", "VBUS_5V", "", "USB_CC1", "USB_DM", "USB_DP", "USB_DM", "USB_DP", "USB_CC2", "", "VBUS_5V", "DGND", "DGND", "DGND", "DGND", "DGND"),
+         "5V USB-C power & native USB flashing/data"),
+    Comp("R_CC1", "5.1k_1%", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
+         30.48, 45.72, 106.5, 149.8, ("USB_CC1", "DGND"), "USB-C CC1 5V sink identification pull-down"),
+    Comp("R_CC2", "5.1k_1%", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
+         30.48, 53.34, 118.2, 150.5, ("USB_CC2", "DGND"), "USB-C CC2 5V sink identification pull-down"),
     Comp("J_BAT", "LiPo_3.7V", "Connector_Generic:Conn_01x02", "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", "HDR_2",
          50.8, 55.88, 122.0, 154.0, ("VBAT", "DGND"), "3.7V Li-Po battery connector"),
     Comp("U4", "TP4056", "Battery_Management:TP4056", "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", "SOIC8_EP",
@@ -277,6 +291,12 @@ COMPONENTS: list[Comp] = [
          320.04, 66.04, 162.0, 120.0, ("VDD_3V3", "DGND"), "ESP32-S3 bulk decoupling"),
     Comp("C_MCU2", "100nF", "Device:C", "Capacitor_SMD:C_0805_2012Metric", "0805",
          327.66, 66.04, 162.0, 123.0, ("VDD_3V3", "DGND"), "ESP32-S3 HF decoupling"),
+    Comp("B_BOOT", "BTN_Boot_IO0", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
+         297.18, 127.0, 131.5, 155.0, ("MCU_BOOT", "MCU_BOOT", "DGND", "DGND"), "Hold BOOT + tap RST to flash via USB-C"),
+    Comp("B_RST", "BTN_Reset_EN", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
+         309.88, 127.0, 140.5, 155.0, ("MCU_EN", "MCU_EN", "DGND", "DGND"), "Hardware chip reset (EN)"),
+    Comp("J_UART", "UART0_Prog", "Connector_Generic:Conn_01x04", "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical", "HDR_4",
+         355.6, 127.0, 173.0, 140.0, ("VDD_3V3", "UART_TX", "UART_RX", "DGND"), "Backup 3.3V UART0 programming & serial header"),
 
     Comp("J2", "OLED_SH1106_1.3", "Connector_Generic:Conn_01x04", "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical", "HDR_4",
          325.12, 144.78, 170.0, 145.0, ("VDD_3V3", "DGND", "I2C_SCL", "I2C_SDA"), "Standalone I2C 1.3in OLED display"),

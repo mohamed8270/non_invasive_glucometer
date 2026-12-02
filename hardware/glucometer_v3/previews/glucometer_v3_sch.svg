@@ -37,6 +37,12 @@
 <rect x="118.4" y="134.4" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
 <text x="152.4" y="150.4" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J1</text>
 <text x="152.4" y="163.4" text-anchor="middle" font-size="9" fill="#0369a1">USB_C_Receptac</text>
+<rect x="87.92" y="164.88" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="121.92" y="180.88" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_CC1</text>
+<text x="121.92" y="193.88" text-anchor="middle" font-size="9" fill="#0369a1">5.1k_1%</text>
+<rect x="87.92" y="195.36" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="121.92" y="211.36" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">R_CC2</text>
+<text x="121.92" y="224.36" text-anchor="middle" font-size="9" fill="#0369a1">5.1k_1%</text>
 <rect x="169.2" y="205.52" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
 <text x="203.2" y="221.52" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J_BAT</text>
 <text x="203.2" y="234.52" text-anchor="middle" font-size="9" fill="#0369a1">LiPo_3.7V</text>
@@ -232,6 +238,15 @@
 <rect x="1276.64" y="246.16000000000003" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
 <text x="1310.64" y="262.16" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">C_MCU2</text>
 <text x="1310.64" y="275.16" text-anchor="middle" font-size="9" fill="#0369a1">100nF</text>
+<rect x="1154.72" y="490.0" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1188.72" y="506.0" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">B_BOOT</text>
+<text x="1188.72" y="519.0" text-anchor="middle" font-size="9" fill="#0369a1">BTN_Boot_IO0</text>
+<rect x="1205.52" y="490.0" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1239.52" y="506.0" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">B_RST</text>
+<text x="1239.52" y="519.0" text-anchor="middle" font-size="9" fill="#0369a1">BTN_Reset_EN</text>
+<rect x="1388.4" y="490.0" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
+<text x="1422.4" y="506.0" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J_UART</text>
+<text x="1422.4" y="519.0" text-anchor="middle" font-size="9" fill="#0369a1">UART0_Prog</text>
 <rect x="1266.48" y="561.12" width="68" height="36" rx="4" fill="#fefce8" stroke="#b91c1c" stroke-width="1.8"/>
 <text x="1300.48" y="577.12" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e293b">J2</text>
 <text x="1300.48" y="590.12" text-anchor="middle" font-size="9" fill="#0369a1">OLED_SH1106_1.</text>
