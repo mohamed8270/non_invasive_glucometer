@@ -11,9 +11,12 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from mcp.server.fastmcp import FastMCP
+    from mcp.server.mcpserver import MCPServer as FastMCP
 except ImportError:
-    from fastmcp import FastMCP  # type: ignore[no-redef]
+    try:
+        from mcp.server.fastmcp import FastMCP  # type: ignore[no-redef]
+    except ImportError:
+        from fastmcp import FastMCP  # type: ignore[no-redef]
 
 mcp = FastMCP("kicad-fastmcp")
 
