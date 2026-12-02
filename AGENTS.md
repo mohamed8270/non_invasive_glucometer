@@ -27,11 +27,13 @@ Agents working in this repository act as **applied biomedical hardware/ML scient
 │   ├── swapnil/                     # Alternate calibration sketches (c1/, c2/, code_main_copy/)
 │   ├── sundararajan_anna_phd_thesis/# 2008 PhD thesis (Photo-Acoustic HbA1c/glucose sensing)
 │   └── ...                          # Reference PDFs, hardware photos, calibration Excel
-└── non_invasive_glucometer_2_0/     # 2026 modernization plan & reference schematics/papers
-    ├── components.txt               # Target component list (ESP32, ADS1115, MCP6002, BPW34, etc.)
-    ├── gemini_non_invasive_glucometer_ai_development.pdf
-    ├── ncs_final/                   # Updated Arduino sketch reading A0 + PulseSensor
-    └── ...                          # Reference papers (iGLU, mmWave+NIR, filters, metamaterial)
+├── non_invasive_glucometer_2_0/     # 2026 modernization plan & reference schematics/papers
+│   ├── components.txt               # Target component list (ESP32, ADS1115, MCP6002, BPW34, etc.)
+│   ├── gemini_non_invasive_glucometer_ai_development.pdf
+│   ├── ncs_final/                   # Updated Arduino sketch reading A0 + PulseSensor
+│   └── ...                          # Reference papers (iGLU, mmWave+NIR, filters, metamaterial)
+└── tools/
+    └── kicad_fastmcp/               # Lightweight Python FastMCP server for KiCad (ERC/DRC/3D/SVG)
 ```
 
 ---
