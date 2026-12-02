@@ -35,6 +35,9 @@ Agents working in this repository act as **applied biomedical hardware/ML scient
 │   └── ...                          # Reference papers (iGLU, mmWave+NIR, filters, metamaterial)
 ├── hardware/
 │   └── glucometer_v3/               # Zero-KiCad-install pure-Python KiCad 8/9 generator & BOM
+├── firmware/
+│   └── glucometer_v3_edge/          # Standalone ESP32-S3 TDM acquisition, SQI & local Edge-AI
+├── ml_pipeline/                     # Pure-Python LOSO validation, Clarke Grid & C-header export
 └── tools/
     └── kicad_fastmcp/               # Lightweight Python FastMCP server (pure-Python SVG/BOM/ERC-check)
 ```

@@ -1,0 +1,50 @@
+{
+  "subjects": 18,
+  "samples": 144,
+  "zero_calibration_loso": {
+    "n": 144,
+    "mad_mg_dl": 7.23,
+    "mard_pct": 4.97,
+    "rmse_mg_dl": 8.51,
+    "iso_15197_pct": 98.61,
+    "clarke_counts": {
+      "A": 143,
+      "B": 1,
+      "C": 0,
+      "D": 0,
+      "E": 0
+    },
+    "clarke_pct": {
+      "A": 99.31,
+      "B": 0.69,
+      "C": 0.0,
+      "D": 0.0,
+      "E": 0.0
+    },
+    "zone_ab_pct": 100.0
+  },
+  "one_point_personal_calibration_loso": {
+    "n": 126,
+    "mad_mg_dl": 6.43,
+    "mard_pct": 4.25,
+    "rmse_mg_dl": 8.25,
+    "iso_15197_pct": 98.41,
+    "clarke_counts": {
+      "A": 125,
+      "B": 1,
+      "C": 0,
+      "D": 0,
+      "E": 0
+    },
+    "clarke_pct": {
+      "A": 99.21,
+      "B": 0.79,
+      "C": 0.0,
+      "D": 0.0,
+      "E": 0.0
+    },
+    "zone_ab_pct": 100.0
+  },
+  "data_source": "synthetic_digital_twin",
+  "exported_header_preview": "D:\\non_invasive_glucometer\\ml_pipeline\\reports\\synthetic_model_weights_preview.h"
+}

@@ -29,6 +29,7 @@ BLOCKED_PATTERNS = (
     "error.xlsx",
     "sugar_value.xlsx",
     "participant_card.pdf",
+    "ml_pipeline/data",
     "custom_circuit_diagram.",
     "custom_circuit_components.txt",
 )
@@ -67,6 +68,13 @@ def build_and_validate() -> bool:
     print("BOM:     ", json.dumps(bom, indent=2))
     print("SCH SVG: ", json.dumps(sch_svg, indent=2))
     print("PCB SVG: ", json.dumps(pcb_svg, indent=2))
+
+    ml_script = ROOT / "ml_pipeline" / "train_loso_and_export.py"
+    if ml_script.is_file():
+        ml_res = _run([sys.executable, str(ml_script)])
+        if ml_res.returncode != 0:
+            return False
+
     return bool(val.get("ok"))
 
 
