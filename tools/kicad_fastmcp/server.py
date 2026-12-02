@@ -894,7 +894,7 @@ def export_schematic_visual(sch_path: str, output_dir: str, fmt: str = "svg") ->
 
 @mcp.tool()
 def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, Any]:
-    """Generate a parametric 3D CAD assembly (.obj + .mtl) and isometric 3D SVG preview purely in Python."""
+    """Generate a realistic multi-part 3D CAD assembly (.obj + .mtl) and isometric 3D SVG preview purely in Python."""
     import math
 
     path = Path(pcb_path)
@@ -905,7 +905,6 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = path.stem
 
-    # Board outline from Edge.Cuts gr_rect (fallback 100..185, 100..160)
     bx1, by1, bx2, by2 = 100.0, 100.0, 185.0, 160.0
     em = re.search(
         r'\(gr_rect\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(layer\s+"Edge\.Cuts"\)',
@@ -920,52 +919,37 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
         if by1 > by2:
             by1, by2 = by2, by1
 
-    pcb_t = 1.6  # 1.6 mm FR-4 thickness
+    pcb_t = 1.6
+    # Primitive tuples:
+    # ("box", group, x1, y1, z1, x2, y2, z2, mat, rgb, label)
+    # ("cyl", group, cx, cy, z1, r, z2, mat, rgb, label)
+    prims: list[tuple[Any, ...]] = []
+    prims.append(("box", "PCB_FR4", bx1, by1, 0.0, bx2, by2, pcb_t, "pcb_green", (0.04, 0.34, 0.21), ""))
 
-    def _comp_style(ref: str, val: str, fp_text: str) -> tuple[float, str, tuple[float, float, float]]:
-        u_ref = ref.upper()
-        u_val = val.upper()
-        if u_ref.startswith("H") and "MOUNTING" in fp_text.upper():
-            return (0.2, "gold_pad", (0.88, 0.72, 0.25))
-        if u_ref == "U8" or "ESP32" in u_val:
-            return (3.3, "rf_shield", (0.76, 0.79, 0.84))
-        if u_ref == "BZ1":
-            return (9.5, "buzzer", (0.14, 0.16, 0.20))
-        if u_ref == "J1":
-            return (3.2, "metal_shell", (0.72, 0.75, 0.80))
-        if u_ref == "J_BAT":
-            return (5.5, "white_plastic", (0.92, 0.93, 0.95))
-        if u_ref == "J3":
-            return (2.0, "metal_shell", (0.70, 0.73, 0.78))
-        if u_ref in ("J2", "FSR1"):
-            return (8.5, "pin_header", (0.18, 0.20, 0.24))
-        if u_ref.startswith("B") and u_ref[1:].isdigit():
-            return (4.3, "tact_switch", (0.55, 0.58, 0.62))
-        if u_ref == "D1":
-            return (6.5, "led_red", (0.90, 0.18, 0.18))
-        if u_ref == "D2":
-            return (6.5, "led_ir", (0.48, 0.22, 0.85))
-        if u_ref == "D3":
-            return (6.5, "led_swir", (0.85, 0.55, 0.12))
-        if u_ref == "PD1":
-            return (2.1, "bpw34", (0.12, 0.14, 0.18))
-        if u_ref == "PD2":
-            return (5.2, "to46_can", (0.78, 0.80, 0.85))
-        if u_ref.startswith("Q"):
-            return (4.5, "ic_black", (0.15, 0.17, 0.20))
-        if u_ref == "TH1":
-            return (3.6, "thermistor", (0.15, 0.45, 0.65))
-        if u_ref.startswith("U"):
-            return (1.75, "ic_black", (0.13, 0.15, 0.18))
-        if u_ref.startswith("C"):
-            return (1.25, "cap_tan", (0.76, 0.55, 0.28))
-        if u_ref.startswith("L"):
-            return (1.25, "inductor", (0.38, 0.42, 0.48))
-        return (0.9, "res_dark", (0.16, 0.20, 0.26))
+    # Extract copper segments & pads for board surface realism
+    cu_segs: list[tuple[float, float, float, float, str]] = []
+    for sb in _extract_sexpr_blocks(text, "segment"):
+        m = re.search(
+            r'\(start\s+([-\d.]+)\s+([-\d.]+)\).*?\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(layer\s+"([^"]+)"\)',
+            sb,
+            re.DOTALL,
+        )
+        if m and m.group(5) == "F.Cu":
+            cu_segs.append((float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)), "F.Cu"))
 
-    boxes: list[tuple[str, str, float, float, float, float, float, float, str, tuple[float, float, float]]] = []
-    # PCB FR-4 board base
-    boxes.append(("PCB_FR4", "FR4_1.6mm", bx1, by1, 0.0, bx2, by2, pcb_t, "pcb_green", (0.04, 0.34, 0.22)))
+    gold_pads: list[tuple[float, float, float, float]] = []
+    silver_rgb = (0.80, 0.83, 0.87)
+    gold_rgb = (0.88, 0.71, 0.22)
+    black_ic = (0.12, 0.14, 0.17)
+    dark_hole = (0.05, 0.07, 0.10)
+
+    def _add_box(grp: str, x1: float, y1: float, z1: float, x2: float, y2: float, z2: float, mat: str, rgb: tuple[float, float, float], lbl: str = "") -> None:
+        prims.append(("box", grp, min(x1, x2), min(y1, y2), z1, max(x1, x2), max(y1, y2), z2, mat, rgb, lbl))
+
+    def _add_cyl(grp: str, cx: float, cy: float, z1: float, r: float, z2: float, mat: str, rgb: tuple[float, float, float], lbl: str = "") -> None:
+        prims.append(("cyl", grp, cx, cy, z1, r, z2, mat, rgb, lbl))
+
+    label_anchors: list[tuple[str, float, float, float]] = []
 
     for fb in _extract_sexpr_blocks(text, "footprint"):
         rm = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', fb)
@@ -978,8 +962,17 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
         if not am:
             continue
         fx, fy = float(am.group(1)), float(am.group(2))
-        # Derive body box ~82% of courtyard
-        x1, y1, x2, y2 = fx - 1.0, fy - 0.6, fx + 1.0, fy + 0.6
+
+        for pb in _extract_sexpr_blocks(fb, "pad"):
+            pam = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)", pb)
+            psm = re.search(r"\(size\s+([-\d.]+)\s+([-\d.]+)", pb)
+            if pam and psm:
+                px, py = fx + float(pam.group(1)), fy + float(pam.group(2))
+                pw, ph = float(psm.group(1)) * 0.5, float(psm.group(2)) * 0.5
+                gold_pads.append((px - pw, py - ph, px + pw, py + ph))
+
+        # Footprint bounding fallback from courtyard
+        cx1, cy1, cx2, cy2 = fx - 1.0, fy - 0.6, fx + 1.0, fy + 0.6
         for rb in _extract_sexpr_blocks(fb, "fp_rect"):
             if "CrtYd" not in rb:
                 continue
@@ -988,66 +981,225 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
             if sm and em_r:
                 lx1, ly1 = float(sm.group(1)) * 0.84, float(sm.group(2)) * 0.84
                 lx2, ly2 = float(em_r.group(1)) * 0.84, float(em_r.group(2)) * 0.84
-                x1, x2 = fx + min(lx1, lx2), fx + max(lx1, lx2)
-                y1, y2 = fy + min(ly1, ly2), fy + max(ly1, ly2)
+                cx1, cx2 = fx + min(lx1, lx2), fx + max(lx1, lx2)
+                cy1, cy2 = fy + min(ly1, ly2), fy + max(ly1, ly2)
                 break
-        h_mm, mat_name, rgb = _comp_style(ref, val, fb)
-        if ref.upper().startswith("H"):
-            continue  # holes stay flush on FR-4
-        boxes.append((ref, val, x1, y1, pcb_t, x2, y2, pcb_t + h_mm, mat_name, rgb))
 
-    # Write MTL + OBJ (1 unit = 1 mm, centered in X/Y at 0, Z up)
+        u_ref = ref.upper()
+        if u_ref.startswith("H"):
+            _add_cyl(ref, fx, fy, pcb_t - 0.02, 2.9, pcb_t + 0.06, "gold_pad", gold_rgb)
+            _add_cyl(f"{ref}_hole", fx, fy, pcb_t - 0.05, 1.6, pcb_t + 0.08, "hole", dark_hole)
+            continue
+
+        if u_ref == "U8" or "ESP32" in val.upper():
+            # Carrier PCB + brushed RF shield + exposed antenna end + castellated pins
+            _add_box(ref, cx1, cy1, pcb_t, cx2, cy2, pcb_t + 0.8, "esp_pcb", (0.08, 0.11, 0.14))
+            _add_box(f"{ref}_shield", cx1 + 0.6, cy1 + 6.8, pcb_t + 0.8, cx2 - 0.6, cy2 - 0.5, pcb_t + 3.3, "rf_shield", (0.76, 0.80, 0.85))
+            # Meander antenna trace on exposed top PCB band
+            _add_box(f"{ref}_ant", fx - 5.5, cy1 + 1.5, pcb_t + 0.8, fx + 5.5, cy1 + 4.8, pcb_t + 0.92, "gold_pad", gold_rgb)
+            for py_i in range(6):
+                py_c = cy1 + 7.5 + py_i * 2.7
+                _add_box(f"{ref}_pL{py_i}", cx1 - 0.2, py_c - 0.35, pcb_t, cx1 + 0.5, py_c + 0.35, pcb_t + 0.9, "silver", silver_rgb)
+                _add_box(f"{ref}_pR{py_i}", cx2 - 0.5, py_c - 0.35, pcb_t, cx2 + 0.2, py_c + 0.35, pcb_t + 0.9, "silver", silver_rgb)
+            label_anchors.append((ref, fx, fy + 3.0, pcb_t + 4.1))
+            continue
+
+        if u_ref == "BZ1":
+            # Round 12 mm piezo buzzer with acoustic top recess & center hole
+            _add_cyl(ref, fx, fy, pcb_t, 5.8, pcb_t + 8.6, "buzzer_body", (0.14, 0.16, 0.20))
+            _add_cyl(f"{ref}_rim", fx, fy, pcb_t + 8.6, 4.9, pcb_t + 8.9, "buzzer_top", (0.20, 0.22, 0.27))
+            _add_cyl(f"{ref}_hole", fx, fy, pcb_t + 8.9, 1.4, pcb_t + 9.0, "silver", silver_rgb)
+            label_anchors.append((ref, fx, fy, pcb_t + 9.8))
+            continue
+
+        if u_ref in ("D1", "D2", "D3"):
+            led_cols = {
+                "D1": ("led_red", (0.92, 0.16, 0.18)),
+                "D2": ("led_ir", (0.45, 0.20, 0.88)),
+                "D3": ("led_swir", (0.90, 0.55, 0.12)),
+            }
+            mname, col = led_cols[u_ref]
+            _add_cyl(f"{ref}_pin1", fx - 1.27, fy, pcb_t, 0.30, pcb_t + 1.8, "silver", silver_rgb)
+            _add_cyl(f"{ref}_pin2", fx + 1.27, fy, pcb_t, 0.30, pcb_t + 1.8, "silver", silver_rgb)
+            _add_cyl(f"{ref}_flange", fx, fy, pcb_t + 1.8, 2.85, pcb_t + 2.8, mname, col)
+            _add_cyl(ref, fx, fy, pcb_t + 2.8, 2.45, pcb_t + 7.2, mname, col)
+            # Multi-step spherical dome crown
+            _add_cyl(f"{ref}_d1", fx, fy, pcb_t + 7.2, 2.0, pcb_t + 8.1, mname, col)
+            _add_cyl(f"{ref}_d2", fx, fy, pcb_t + 8.1, 1.25, pcb_t + 8.7, mname, col)
+            label_anchors.append((ref, fx, fy, pcb_t + 9.5))
+            continue
+
+        if u_ref == "PD2":
+            # FGA-10 TO-46 cylindrical silver can + glass lens
+            _add_cyl(f"{ref}_pin1", fx - 1.27, fy, pcb_t, 0.25, pcb_t + 0.8, "silver", silver_rgb)
+            _add_cyl(f"{ref}_pin2", fx + 1.27, fy, pcb_t, 0.25, pcb_t + 0.8, "silver", silver_rgb)
+            _add_cyl(f"{ref}_base", fx, fy, pcb_t + 0.8, 2.75, pcb_t + 1.6, "metal_shell", silver_rgb)
+            _add_cyl(ref, fx, fy, pcb_t + 1.6, 2.35, pcb_t + 4.8, "metal_shell", silver_rgb)
+            _add_cyl(f"{ref}_lens", fx, fy, pcb_t + 4.8, 1.45, pcb_t + 5.1, "glass_dark", (0.10, 0.25, 0.36))
+            label_anchors.append((ref, fx, fy, pcb_t + 5.9))
+            continue
+
+        if u_ref == "PD1":
+            # BPW34 rectangular resin sensor + dark silicon photo die window + leads
+            _add_cyl(f"{ref}_p1", fx - 2.54, fy, pcb_t, 0.3, pcb_t + 0.6, "silver", silver_rgb)
+            _add_cyl(f"{ref}_p2", fx + 2.54, fy, pcb_t, 0.3, pcb_t + 0.6, "silver", silver_rgb)
+            _add_box(ref, fx - 2.6, fy - 2.1, pcb_t + 0.4, fx + 2.6, fy + 2.1, pcb_t + 2.0, "bpw_resin", (0.16, 0.19, 0.24))
+            _add_box(f"{ref}_die", fx - 1.5, fy - 1.4, pcb_t + 2.0, fx + 1.5, fy + 1.4, pcb_t + 2.18, "bpw_die", (0.06, 0.20, 0.35))
+            label_anchors.append((ref, fx, fy, pcb_t + 2.9))
+            continue
+
+        if u_ref.startswith("Q"):
+            # TO-92 transistor cylindrical body + 3 silver pins
+            for pi, dx in enumerate((-1.27, 0.0, 1.27)):
+                _add_cyl(f"{ref}_p{pi}", fx + dx, fy, pcb_t, 0.22, pcb_t + 2.0, "silver", silver_rgb)
+            _add_cyl(ref, fx, fy, pcb_t + 2.0, 2.1, pcb_t + 6.2, "ic_black", black_ic)
+            continue
+
+        if u_ref == "TH1":
+            _add_cyl(f"{ref}_p1", fx - 1.27, fy, pcb_t, 0.22, pcb_t + 1.8, "silver", silver_rgb)
+            _add_cyl(f"{ref}_p2", fx + 1.27, fy, pcb_t, 0.22, pcb_t + 1.8, "silver", silver_rgb)
+            _add_cyl(ref, fx, fy, pcb_t + 1.8, 1.35, pcb_t + 3.8, "therm_blue", (0.14, 0.48, 0.72))
+            continue
+
+        if u_ref.startswith("B") and u_ref[1:].isdigit():
+            # 6 mm tactile push button with metal plate & cylindrical plunger
+            _add_box(ref, fx - 3.0, fy - 3.0, pcb_t + 0.2, fx + 3.0, fy + 3.0, pcb_t + 2.5, "ic_black", black_ic)
+            _add_box(f"{ref}_cap", fx - 2.6, fy - 2.6, pcb_t + 2.5, fx + 2.6, fy + 2.6, pcb_t + 2.8, "metal_shell", silver_rgb)
+            _add_cyl(f"{ref}_btn", fx, fy, pcb_t + 2.8, 1.65, pcb_t + 4.3, "btn_dark", (0.20, 0.22, 0.26))
+            for lx in (-3.2, 3.2):
+                for ly in (-2.2, 2.2):
+                    _add_box(f"{ref}_lg", fx + lx - 0.3, fy + ly - 0.3, pcb_t, fx + lx + 0.3, fy + ly + 0.3, pcb_t + 0.8, "silver", silver_rgb)
+            label_anchors.append((ref, fx, fy, pcb_t + 5.1))
+            continue
+
+        if u_ref == "J1":
+            # USB-C stainless shell + recessed dark opening facing left edge (-X or bottom)
+            _add_box(ref, cx1, cy1, pcb_t, cx2, cy2, pcb_t + 3.2, "metal_shell", (0.74, 0.77, 0.82))
+            _add_box(f"{ref}_port", cx1 + 0.8, cy2 - 0.6, pcb_t + 0.5, cx2 - 0.8, cy2 + 0.05, pcb_t + 2.7, "hole", dark_hole)
+            _add_box(f"{ref}_tongue", cx1 + 1.6, cy2 - 0.4, pcb_t + 1.4, cx2 - 1.6, cy2 + 0.02, pcb_t + 1.8, "pin_hdr", (0.20, 0.22, 0.26))
+            label_anchors.append((ref, fx, fy, pcb_t + 4.0))
+            continue
+
+        if u_ref == "J_BAT":
+            # White JST-PH housing + recessed cavity + 2 gold pins
+            _add_box(ref, cx1, cy1, pcb_t, cx2, cy2, pcb_t + 5.5, "white_plastic", (0.91, 0.92, 0.95))
+            _add_box(f"{ref}_cav", cx1 + 0.8, cy1 + 0.8, pcb_t + 2.5, cx2 - 0.8, cy2 - 0.8, pcb_t + 5.55, "pin_hdr", (0.68, 0.70, 0.75))
+            _add_box(f"{ref}_g1", fx - 1.0 - 0.2, fy - 0.2, pcb_t + 1.0, fx - 1.0 + 0.2, fy + 0.2, pcb_t + 4.6, "gold_pad", gold_rgb)
+            _add_box(f"{ref}_g2", fx + 1.0 - 0.2, fy - 0.2, pcb_t + 1.0, fx + 1.0 + 0.2, fy + 0.2, pcb_t + 4.6, "gold_pad", gold_rgb)
+            label_anchors.append((ref, fx, fy, pcb_t + 6.3))
+            continue
+
+        if u_ref == "J3":
+            # MicroSD metal cage + dark front card slot
+            _add_box(ref, cx1, cy1, pcb_t, cx2, cy2, pcb_t + 1.9, "metal_shell", (0.72, 0.76, 0.82))
+            _add_box(f"{ref}_slot", cx1 + 1.0, cy2 - 0.5, pcb_t + 0.3, cx2 - 1.0, cy2 + 0.05, pcb_t + 1.5, "hole", dark_hole)
+            label_anchors.append((ref, fx, fy, pcb_t + 2.7))
+            continue
+
+        if u_ref in ("J2", "FSR1"):
+            n_pins = 4 if u_ref == "J2" else 2
+            _add_box(ref, cx1, cy1, pcb_t, cx2, cy2, pcb_t + 2.5, "pin_hdr", (0.14, 0.16, 0.19))
+            start_dx = -((n_pins - 1) * 2.54) * 0.5
+            for pi in range(n_pins):
+                px_c = fx + start_dx + pi * 2.54
+                _add_box(f"{ref}_pin{pi}", px_c - 0.32, fy - 0.32, pcb_t + 2.5, px_c + 0.32, fy + 0.32, pcb_t + 8.5, "gold_pad", gold_rgb)
+            label_anchors.append((ref, fx, fy, pcb_t + 9.3))
+            continue
+
+        if u_ref.startswith("U"):
+            # SOIC / MSOP / SOT-23 epoxy package + Pin-1 dot + silver gull-wing pins
+            _add_box(ref, cx1 + 0.6, cy1 + 0.2, pcb_t + 0.15, cx2 - 0.6, cy2 - 0.2, pcb_t + 1.65, "ic_black", black_ic)
+            _add_cyl(f"{ref}_pin1dot", cx1 + 1.2, cy1 + 0.8, pcb_t + 1.65, 0.32, pcb_t + 1.70, "white_plastic", (0.90, 0.92, 0.95))
+            n_side = 5 if u_ref == "U7" else (4 if u_ref in ("U1", "U2", "U3", "U4") else 3)
+            span_y = max(1.5, (cy2 - cy1) - 1.2)
+            for li in range(n_side):
+                ly = cy1 + 0.6 + (li / max(1, n_side - 1)) * span_y
+                _add_box(f"{ref}_lL{li}", cx1 - 0.1, ly - 0.22, pcb_t, cx1 + 0.65, ly + 0.22, pcb_t + 0.65, "silver", silver_rgb)
+                _add_box(f"{ref}_lR{li}", cx2 - 0.65, ly - 0.22, pcb_t, cx2 + 0.1, ly + 0.22, pcb_t + 0.65, "silver", silver_rgb)
+            label_anchors.append((ref, fx, fy, pcb_t + 2.4))
+            continue
+
+        # 0805 SMD / Diode passives with silver solder end-caps on left & right ends
+        body_mat, body_rgb, bh = (
+            ("cap_tan", (0.78, 0.56, 0.27), 1.15)
+            if u_ref.startswith("C")
+            else ("inductor", (0.36, 0.40, 0.46), 1.15)
+            if u_ref.startswith("L")
+            else ("res_dark", (0.16, 0.20, 0.27), 0.78)
+        )
+        w_tot = max(1.4, cx2 - cx1)
+        cap_w = min(0.45, w_tot * 0.24)
+        _add_box(f"{ref}_capL", cx1, cy1, pcb_t, cx1 + cap_w, cy2, pcb_t + bh, "silver", silver_rgb)
+        _add_box(ref, cx1 + cap_w, cy1, pcb_t, cx2 - cap_w, cy2, pcb_t + bh, body_mat, body_rgb)
+        _add_box(f"{ref}_capR", cx2 - cap_w, cy1, pcb_t, cx2, cy2, pcb_t + bh, "silver", silver_rgb)
+
     cx_off = 0.5 * (bx1 + bx2)
     cy_off = 0.5 * (by1 + by2)
     mtl_path = out_dir / f"{stem}_pcba.mtl"
     obj_path = out_dir / f"{stem}_pcba.obj"
 
     seen_mats: dict[str, tuple[float, float, float]] = {}
-    for b in boxes:
-        seen_mats[b[8]] = b[9]
+    for p in prims:
+        if p[0] == "box":
+            seen_mats[p[8]] = p[9]
+        else:
+            seen_mats[p[7]] = p[8]
 
-    mtl_lines = ["# Parametric 3D Material Library for glucometer_v3"]
+    mtl_lines = ["# Realistic Parametric 3D Material Library for glucometer_v3"]
     for mname, (r, g, bl) in sorted(seen_mats.items()):
-        mtl_lines += [f"newmtl {mname}", f"Kd {r:.3f} {g:.3f} {bl:.3f}", "Ka 0.15 0.15 0.15", "Ks 0.25 0.25 0.25", "Ns 40", ""]
+        mtl_lines += [f"newmtl {mname}", f"Kd {r:.3f} {g:.3f} {bl:.3f}", "Ka 0.16 0.16 0.16", "Ks 0.35 0.35 0.35", "Ns 64", ""]
     mtl_path.write_text("\n".join(mtl_lines), encoding="utf-8")
 
     obj_lines = [
-        f"# Parametric 3D PCBA Model generated from {path.name} (pure-Python)",
+        f"# Realistic Multi-Part 3D PCBA Model from {path.name} (pure-Python)",
         f"mtllib {mtl_path.name}",
     ]
     v_idx = 1
-    face_defs = [
-        (1, 2, 3, 4),  # bottom
-        (5, 8, 7, 6),  # top
-        (1, 5, 6, 2),  # front
-        (2, 6, 7, 3),  # right
-        (3, 7, 8, 4),  # back
-        (4, 8, 5, 1),  # left
-    ]
-    for ref, _val, x1, y1, z1, x2, y2, z2, mat_name, _rgb in boxes:
-        ax1, ay1 = x1 - cx_off, -(y1 - cy_off)
-        ax2, ay2 = x2 - cx_off, -(y2 - cy_off)
-        verts = [
-            (ax1, ay2, z1),
-            (ax2, ay2, z1),
-            (ax2, ay1, z1),
-            (ax1, ay1, z1),
-            (ax1, ay2, z2),
-            (ax2, ay2, z2),
-            (ax2, ay1, z2),
-            (ax1, ay1, z2),
-        ]
-        obj_lines.append(f"o {ref}")
-        obj_lines.append(f"usemtl {mat_name}")
-        for vx, vy, vz in verts:
-            obj_lines.append(f"v {vx:.3f} {vy:.3f} {vz:.3f}")
-        for a, b, c, d in face_defs:
-            obj_lines.append(f"f {v_idx+a-1} {v_idx+b-1} {v_idx+c-1} {v_idx+d-1}")
-        v_idx += 8
+    face_defs = [(1, 2, 3, 4), (5, 8, 7, 6), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 8, 4), (4, 8, 5, 1)]
+    cyl_sides = 18
+
+    for p in prims:
+        if p[0] == "box":
+            _kind, grp, x1, y1, z1, x2, y2, z2, mat_name, _rgb, _lbl = p
+            ax1, ay1 = x1 - cx_off, -(y1 - cy_off)
+            ax2, ay2 = x2 - cx_off, -(y2 - cy_off)
+            verts = [
+                (ax1, ay2, z1), (ax2, ay2, z1), (ax2, ay1, z1), (ax1, ay1, z1),
+                (ax1, ay2, z2), (ax2, ay2, z2), (ax2, ay1, z2), (ax1, ay1, z2),
+            ]
+            obj_lines += [f"o {grp}", f"usemtl {mat_name}"]
+            for vx, vy, vz in verts:
+                obj_lines.append(f"v {vx:.3f} {vy:.3f} {vz:.3f}")
+            for a, b, c, d in face_defs:
+                obj_lines.append(f"f {v_idx+a-1} {v_idx+b-1} {v_idx+c-1} {v_idx+d-1}")
+            v_idx += 8
+        else:
+            _kind, grp, cx, cy, z1, rad, z2, mat_name, _rgb, _lbl = p
+            acx, acy = cx - cx_off, -(cy - cy_off)
+            obj_lines += [f"o {grp}", f"usemtl {mat_name}"]
+            bot_center = v_idx
+            top_center = v_idx + 1
+            obj_lines.append(f"v {acx:.3f} {acy:.3f} {z1:.3f}")
+            obj_lines.append(f"v {acx:.3f} {acy:.3f} {z2:.3f}")
+            ring_start = v_idx + 2
+            for si in range(cyl_sides):
+                ang = 2.0 * math.pi * si / cyl_sides
+                vx = acx + rad * math.cos(ang)
+                vy = acy + rad * math.sin(ang)
+                obj_lines.append(f"v {vx:.3f} {vy:.3f} {z1:.3f}")
+                obj_lines.append(f"v {vx:.3f} {vy:.3f} {z2:.3f}")
+            for si in range(cyl_sides):
+                nxt = (si + 1) % cyl_sides
+                b0, t0 = ring_start + 2 * si, ring_start + 2 * si + 1
+                b1, t1 = ring_start + 2 * nxt, ring_start + 2 * nxt + 1
+                obj_lines.append(f"f {b0} {b1} {t1} {t0}")
+                obj_lines.append(f"f {bot_center} {b1} {b0}")
+                obj_lines.append(f"f {top_center} {t0} {t1}")
+            v_idx += 2 + 2 * cyl_sides
 
     obj_path.write_text("\n".join(obj_lines), encoding="utf-8")
 
-    # Isometric 3D SVG preview (true painter's-algorithm depth sort)
+    # Realistic Isometric 3D SVG preview
     ang_x = math.radians(32.0)
     scale = 7.4
 
@@ -1067,51 +1219,104 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
     svg_3d = [
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" font-family="Consolas, monospace">',
         '<rect x="0" y="0" width="1120" height="760" fill="#0f172a"/>',
-        f'<text x="24" y="34" font-size="18" font-weight="bold" fill="#f8fafc">3D Parametric PCBA Isometric View: {path.name} ({bx2-bx1:.0f} x {by2-by1:.0f} mm)</text>',
-        '<text x="24" y="56" font-size="12" fill="#94a3b8">Exported also as 3D CAD mesh (.obj + .mtl) for Windows 3D Viewer / Blender</text>',
+        f'<text x="24" y="34" font-size="18" font-weight="bold" fill="#f8fafc">3D Realistic PCBA Assembly Preview: {path.name} ({bx2-bx1:.0f} x {by2-by1:.0f} mm)</text>',
+        '<text x="24" y="56" font-size="12" fill="#94a3b8">Multi-part cylinders, domes, gull-wing IC leads, 0805 end-caps, copper pads/traces &amp; .obj/.mtl CAD mesh</text>',
     ]
 
-    # Sort boxes back-to-front by (x_mid + y_mid, z_min)
-    sorted_boxes = sorted(boxes, key=lambda it: (0 if it[0] == "PCB_FR4" else 1, (it[2] + it[5]) * 0.5 + (it[3] + it[6]) * 0.5, it[4]))
+    # Separate board base, surface details, and 3D primitives sorted back-to-front
+    board_prim = prims[0]
+    p001 = _iso(board_prim[2], board_prim[3], board_prim[7])
+    p101 = _iso(board_prim[5], board_prim[3], board_prim[7])
+    p111 = _iso(board_prim[5], board_prim[6], board_prim[7])
+    p011 = _iso(board_prim[2], board_prim[6], board_prim[7])
+    p100 = _iso(board_prim[5], board_prim[3], board_prim[4])
+    p110 = _iso(board_prim[5], board_prim[6], board_prim[4])
+    p010 = _iso(board_prim[2], board_prim[6], board_prim[4])
+    svg_3d.append(f'<polygon points="{p101[0]:.1f},{p101[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p110[0]:.1f},{p110[1]:.1f} {p100[0]:.1f},{p100[1]:.1f}" fill="#073d26" stroke="#facc15" stroke-width="1.3"/>')
+    svg_3d.append(f'<polygon points="{p011[0]:.1f},{p011[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p110[0]:.1f},{p110[1]:.1f} {p010[0]:.1f},{p010[1]:.1f}" fill="#052e1d" stroke="#facc15" stroke-width="1.3"/>')
+    svg_3d.append(f'<polygon points="{p001[0]:.1f},{p001[1]:.1f} {p101[0]:.1f},{p101[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p011[0]:.1f},{p011[1]:.1f}" fill="#0b5737" stroke="#facc15" stroke-width="1.3"/>')
 
-    for ref, _val, x1, y1, z1, x2, y2, z2, _mat, rgb in sorted_boxes:
-        p001 = _iso(x1, y1, z2)
-        p101 = _iso(x2, y1, z2)
-        p111 = _iso(x2, y2, z2)
-        p011 = _iso(x1, y2, z2)
-        p100 = _iso(x2, y1, z1)
-        p110 = _iso(x2, y2, z1)
-        p010 = _iso(x1, y2, z1)
+    # Subtle F.Cu copper traces & gold ENIG pads on board top face
+    for sx1, sy1, sx2, sy2, _ly in cu_segs:
+        a = _iso(sx1, sy1, pcb_t + 0.01)
+        b = _iso(sx2, sy2, pcb_t + 0.01)
+        svg_3d.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#15804f" stroke-width="1.5" stroke-linecap="round"/>')
+    for gx1, gy1, gx2, gy2 in gold_pads:
+        q1 = _iso(gx1, gy1, pcb_t + 0.02)
+        q2 = _iso(gx2, gy1, pcb_t + 0.02)
+        q3 = _iso(gx2, gy2, pcb_t + 0.02)
+        q4 = _iso(gx1, gy2, pcb_t + 0.02)
+        svg_3d.append(f'<polygon points="{q1[0]:.1f},{q1[1]:.1f} {q2[0]:.1f},{q2[1]:.1f} {q3[0]:.1f},{q3[1]:.1f} {q4[0]:.1f},{q4[1]:.1f}" fill="#d4af37"/>')
 
-        # Right face (+X: x2, y1..y2), Front face (+Y: x1..x2, y2), Top face (z2)
-        face_right = f"{p101[0]:.1f},{p101[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p110[0]:.1f},{p110[1]:.1f} {p100[0]:.1f},{p100[1]:.1f}"
-        face_front = f"{p011[0]:.1f},{p011[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p110[0]:.1f},{p110[1]:.1f} {p010[0]:.1f},{p010[1]:.1f}"
-        face_top = f"{p001[0]:.1f},{p001[1]:.1f} {p101[0]:.1f},{p101[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p011[0]:.1f},{p011[1]:.1f}"
+    def _sort_key(p: tuple[Any, ...]) -> tuple[float, float, float]:
+        if p[0] == "box":
+            return (0.5 * (p[2] + p[5]) + 0.5 * (p[3] + p[6]), p[4], 0.0)
+        return (p[2] + p[3], p[4], 1.0)
 
-        stroke = "#0f172a" if ref != "PCB_FR4" else "#facc15"
-        sw = "0.7" if ref != "PCB_FR4" else "1.4"
-        svg_3d.append(f'<polygon points="{face_right}" fill="{_hex(rgb, 0.72)}" stroke="{stroke}" stroke-width="{sw}"/>')
-        svg_3d.append(f'<polygon points="{face_front}" fill="{_hex(rgb, 0.56)}" stroke="{stroke}" stroke-width="{sw}"/>')
-        svg_3d.append(f'<polygon points="{face_top}" fill="{_hex(rgb, 1.00)}" stroke="{stroke}" stroke-width="{sw}"/>')
+    for p in sorted(prims[1:], key=_sort_key):
+        if p[0] == "box":
+            _kind, _grp, x1, y1, z1, x2, y2, z2, _mat, rgb, _lbl = p
+            c001 = _iso(x1, y1, z2)
+            c101 = _iso(x2, y1, z2)
+            c111 = _iso(x2, y2, z2)
+            c011 = _iso(x1, y2, z2)
+            c100 = _iso(x2, y1, z1)
+            c110 = _iso(x2, y2, z1)
+            c010 = _iso(x1, y2, z1)
+            fr = f"{c101[0]:.1f},{c101[1]:.1f} {c111[0]:.1f},{c111[1]:.1f} {c110[0]:.1f},{c110[1]:.1f} {c100[0]:.1f},{c100[1]:.1f}"
+            ff = f"{c011[0]:.1f},{c011[1]:.1f} {c111[0]:.1f},{c111[1]:.1f} {c110[0]:.1f},{c110[1]:.1f} {c010[0]:.1f},{c010[1]:.1f}"
+            ft = f"{c001[0]:.1f},{c001[1]:.1f} {c101[0]:.1f},{c101[1]:.1f} {c111[0]:.1f},{c111[1]:.1f} {c011[0]:.1f},{c011[1]:.1f}"
+            svg_3d.append(f'<polygon points="{fr}" fill="{_hex(rgb, 0.72)}" stroke="#0f172a" stroke-width="0.5"/>')
+            svg_3d.append(f'<polygon points="{ff}" fill="{_hex(rgb, 0.56)}" stroke="#0f172a" stroke-width="0.5"/>')
+            svg_3d.append(f'<polygon points="{ft}" fill="{_hex(rgb, 1.00)}" stroke="#0f172a" stroke-width="0.5"/>')
+        else:
+            _kind, _grp, cx, cy, z1, rad, z2, _mat, rgb, _lbl = p
+            # Isometric cylinder: shaded polygon strips around front-facing arc + elliptical top face
+            n_seg = 16
+            top_pts: list[tuple[float, float]] = []
+            bot_pts: list[tuple[float, float]] = []
+            for si in range(n_seg):
+                ang = 2.0 * math.pi * si / n_seg
+                px_r = cx + rad * math.cos(ang)
+                py_r = cy + rad * math.sin(ang)
+                top_pts.append(_iso(px_r, py_r, z2))
+                bot_pts.append(_iso(px_r, py_r, z1))
+            for si in range(n_seg):
+                nxt = (si + 1) % n_seg
+                mid_ang = 2.0 * math.pi * (si + 0.5) / n_seg
+                # Front-facing half in isometric view (cos + sin > -0.2)
+                if math.cos(mid_ang) + math.sin(mid_ang) > -0.15:
+                    shade = 0.52 + 0.28 * max(0.0, math.cos(mid_ang - 0.5))
+                    quad = (
+                        f"{top_pts[si][0]:.1f},{top_pts[si][1]:.1f} "
+                        f"{top_pts[nxt][0]:.1f},{top_pts[nxt][1]:.1f} "
+                        f"{bot_pts[nxt][0]:.1f},{bot_pts[nxt][1]:.1f} "
+                        f"{bot_pts[si][0]:.1f},{bot_pts[si][1]:.1f}"
+                    )
+                    svg_3d.append(f'<polygon points="{quad}" fill="{_hex(rgb, shade)}"/>')
+            top_poly = " ".join(f"{pt[0]:.1f},{pt[1]:.1f}" for pt in top_pts)
+            svg_3d.append(f'<polygon points="{top_poly}" fill="{_hex(rgb, 1.0)}" stroke="#0f172a" stroke-width="0.55"/>')
 
-        if ref in ("U8", "U7", "U1", "U2", "U3", "U4", "PD1", "PD2", "D1", "D2", "D3", "J1", "J2", "J3", "J_BAT", "BZ1", "B1", "B2", "B3", "FSR1"):
-            tx, ty = _iso(0.5 * (x1 + x2), 0.5 * (y1 + y2), z2 + 0.8)
-            svg_3d.append(
-                f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff" stroke="#0f172a" stroke-width="0.9">{ref}</text>'
-            )
+    for ref, lx, ly, lz in label_anchors:
+        tx, ty = _iso(lx, ly, lz)
+        bw = max(22.0, len(ref) * 7.2 + 8.0)
+        svg_3d.append(
+            f'<rect x="{tx - bw*0.5:.1f}" y="{ty - 10.5:.1f}" width="{bw:.1f}" height="14" rx="3" fill="rgba(15,23,42,0.82)"/>'
+            f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#f8fafc">{ref}</text>'
+        )
 
-    svg_3d.append('<text x="24" y="736" font-size="11.5" fill="#cbd5e1">Notice: Parametric 3D CAD approximation from KiCad PCB coordinates (true vendor STEP bodies require KiCad CLI). Screening prototype only.</text>')
+    svg_3d.append('<text x="24" y="736" font-size="11.5" fill="#cbd5e1">Notice: Pure-Python multi-part 3D CAD assembly (open _pcba.obj in Windows 3D Viewer / Blender for orbit). Screening prototype only.</text>')
     svg_3d.append("</svg>")
     iso_svg_path = out_dir / f"{stem}_3d_iso.svg"
     iso_svg_path.write_text("\n".join(svg_3d), encoding="utf-8")
 
     return {
         "ok": True,
-        "scope": "pure-python parametric 3D Wavefront OBJ + isometric SVG generated from .kicad_pcb geometry (not a vendor-library STEP export)",
+        "scope": "pure-python multi-part 3D Wavefront OBJ + isometric SVG generated from .kicad_pcb geometry (not a vendor-library STEP export)",
         "obj_path": str(obj_path),
         "mtl_path": str(mtl_path),
         "iso_svg_path": str(iso_svg_path),
-        "bodies_exported": len(boxes),
+        "primitives_exported": len(prims),
     }
 
 
