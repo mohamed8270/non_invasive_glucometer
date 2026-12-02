@@ -893,8 +893,231 @@ def export_schematic_visual(sch_path: str, output_dir: str, fmt: str = "svg") ->
 
 
 @mcp.tool()
+def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, Any]:
+    """Generate a parametric 3D CAD assembly (.obj + .mtl) and isometric 3D SVG preview purely in Python."""
+    import math
+
+    path = Path(pcb_path)
+    if not path.is_file():
+        return {"ok": False, "error": f"PCB file not found: {pcb_path}"}
+    text = path.read_text(encoding="utf-8")
+    out_dir = Path(output_dir) if output_dir else path.parent / "previews"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = path.stem
+
+    # Board outline from Edge.Cuts gr_rect (fallback 100..185, 100..160)
+    bx1, by1, bx2, by2 = 100.0, 100.0, 185.0, 160.0
+    em = re.search(
+        r'\(gr_rect\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(layer\s+"Edge\.Cuts"\)',
+        text,
+        re.DOTALL,
+    )
+    if em:
+        bx1, by1 = float(em.group(1)), float(em.group(2))
+        bx2, by2 = float(em.group(3)), float(em.group(4))
+        if bx1 > bx2:
+            bx1, bx2 = bx2, bx1
+        if by1 > by2:
+            by1, by2 = by2, by1
+
+    pcb_t = 1.6  # 1.6 mm FR-4 thickness
+
+    def _comp_style(ref: str, val: str, fp_text: str) -> tuple[float, str, tuple[float, float, float]]:
+        u_ref = ref.upper()
+        u_val = val.upper()
+        if u_ref.startswith("H") and "MOUNTING" in fp_text.upper():
+            return (0.2, "gold_pad", (0.88, 0.72, 0.25))
+        if u_ref == "U8" or "ESP32" in u_val:
+            return (3.3, "rf_shield", (0.76, 0.79, 0.84))
+        if u_ref == "BZ1":
+            return (9.5, "buzzer", (0.14, 0.16, 0.20))
+        if u_ref == "J1":
+            return (3.2, "metal_shell", (0.72, 0.75, 0.80))
+        if u_ref == "J_BAT":
+            return (5.5, "white_plastic", (0.92, 0.93, 0.95))
+        if u_ref == "J3":
+            return (2.0, "metal_shell", (0.70, 0.73, 0.78))
+        if u_ref in ("J2", "FSR1"):
+            return (8.5, "pin_header", (0.18, 0.20, 0.24))
+        if u_ref.startswith("B") and u_ref[1:].isdigit():
+            return (4.3, "tact_switch", (0.55, 0.58, 0.62))
+        if u_ref == "D1":
+            return (6.5, "led_red", (0.90, 0.18, 0.18))
+        if u_ref == "D2":
+            return (6.5, "led_ir", (0.48, 0.22, 0.85))
+        if u_ref == "D3":
+            return (6.5, "led_swir", (0.85, 0.55, 0.12))
+        if u_ref == "PD1":
+            return (2.1, "bpw34", (0.12, 0.14, 0.18))
+        if u_ref == "PD2":
+            return (5.2, "to46_can", (0.78, 0.80, 0.85))
+        if u_ref.startswith("Q"):
+            return (4.5, "ic_black", (0.15, 0.17, 0.20))
+        if u_ref == "TH1":
+            return (3.6, "thermistor", (0.15, 0.45, 0.65))
+        if u_ref.startswith("U"):
+            return (1.75, "ic_black", (0.13, 0.15, 0.18))
+        if u_ref.startswith("C"):
+            return (1.25, "cap_tan", (0.76, 0.55, 0.28))
+        if u_ref.startswith("L"):
+            return (1.25, "inductor", (0.38, 0.42, 0.48))
+        return (0.9, "res_dark", (0.16, 0.20, 0.26))
+
+    boxes: list[tuple[str, str, float, float, float, float, float, float, str, tuple[float, float, float]]] = []
+    # PCB FR-4 board base
+    boxes.append(("PCB_FR4", "FR4_1.6mm", bx1, by1, 0.0, bx2, by2, pcb_t, "pcb_green", (0.04, 0.34, 0.22)))
+
+    for fb in _extract_sexpr_blocks(text, "footprint"):
+        rm = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', fb)
+        vm = re.search(r'\(property\s+"Value"\s+"([^"]*)"', fb)
+        ref = rm.group(1) if rm else "?"
+        val = vm.group(1) if vm else ""
+        am = re.search(r"\n\s*\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fb) or re.search(
+            r"\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fb
+        )
+        if not am:
+            continue
+        fx, fy = float(am.group(1)), float(am.group(2))
+        # Derive body box ~82% of courtyard
+        x1, y1, x2, y2 = fx - 1.0, fy - 0.6, fx + 1.0, fy + 0.6
+        for rb in _extract_sexpr_blocks(fb, "fp_rect"):
+            if "CrtYd" not in rb:
+                continue
+            sm = re.search(r"\(start\s+([-\d.]+)\s+([-\d.]+)\)", rb)
+            em_r = re.search(r"\(end\s+([-\d.]+)\s+([-\d.]+)\)", rb)
+            if sm and em_r:
+                lx1, ly1 = float(sm.group(1)) * 0.84, float(sm.group(2)) * 0.84
+                lx2, ly2 = float(em_r.group(1)) * 0.84, float(em_r.group(2)) * 0.84
+                x1, x2 = fx + min(lx1, lx2), fx + max(lx1, lx2)
+                y1, y2 = fy + min(ly1, ly2), fy + max(ly1, ly2)
+                break
+        h_mm, mat_name, rgb = _comp_style(ref, val, fb)
+        if ref.upper().startswith("H"):
+            continue  # holes stay flush on FR-4
+        boxes.append((ref, val, x1, y1, pcb_t, x2, y2, pcb_t + h_mm, mat_name, rgb))
+
+    # Write MTL + OBJ (1 unit = 1 mm, centered in X/Y at 0, Z up)
+    cx_off = 0.5 * (bx1 + bx2)
+    cy_off = 0.5 * (by1 + by2)
+    mtl_path = out_dir / f"{stem}_pcba.mtl"
+    obj_path = out_dir / f"{stem}_pcba.obj"
+
+    seen_mats: dict[str, tuple[float, float, float]] = {}
+    for b in boxes:
+        seen_mats[b[8]] = b[9]
+
+    mtl_lines = ["# Parametric 3D Material Library for glucometer_v3"]
+    for mname, (r, g, bl) in sorted(seen_mats.items()):
+        mtl_lines += [f"newmtl {mname}", f"Kd {r:.3f} {g:.3f} {bl:.3f}", "Ka 0.15 0.15 0.15", "Ks 0.25 0.25 0.25", "Ns 40", ""]
+    mtl_path.write_text("\n".join(mtl_lines), encoding="utf-8")
+
+    obj_lines = [
+        f"# Parametric 3D PCBA Model generated from {path.name} (pure-Python)",
+        f"mtllib {mtl_path.name}",
+    ]
+    v_idx = 1
+    face_defs = [
+        (1, 2, 3, 4),  # bottom
+        (5, 8, 7, 6),  # top
+        (1, 5, 6, 2),  # front
+        (2, 6, 7, 3),  # right
+        (3, 7, 8, 4),  # back
+        (4, 8, 5, 1),  # left
+    ]
+    for ref, _val, x1, y1, z1, x2, y2, z2, mat_name, _rgb in boxes:
+        ax1, ay1 = x1 - cx_off, -(y1 - cy_off)
+        ax2, ay2 = x2 - cx_off, -(y2 - cy_off)
+        verts = [
+            (ax1, ay2, z1),
+            (ax2, ay2, z1),
+            (ax2, ay1, z1),
+            (ax1, ay1, z1),
+            (ax1, ay2, z2),
+            (ax2, ay2, z2),
+            (ax2, ay1, z2),
+            (ax1, ay1, z2),
+        ]
+        obj_lines.append(f"o {ref}")
+        obj_lines.append(f"usemtl {mat_name}")
+        for vx, vy, vz in verts:
+            obj_lines.append(f"v {vx:.3f} {vy:.3f} {vz:.3f}")
+        for a, b, c, d in face_defs:
+            obj_lines.append(f"f {v_idx+a-1} {v_idx+b-1} {v_idx+c-1} {v_idx+d-1}")
+        v_idx += 8
+
+    obj_path.write_text("\n".join(obj_lines), encoding="utf-8")
+
+    # Isometric 3D SVG preview (true painter's-algorithm depth sort)
+    ang_x = math.radians(32.0)
+    scale = 7.4
+
+    def _iso(px: float, py: float, pz: float) -> tuple[float, float]:
+        rx = px - cx_off
+        ry = py - cy_off
+        sx = (rx - ry) * math.cos(ang_x) * scale + 560.0
+        sy = ((rx + ry) * math.sin(ang_x) - pz * 1.15) * scale + 415.0
+        return (sx, sy)
+
+    def _hex(rgb: tuple[float, float, float], factor: float) -> str:
+        r = max(0, min(255, int(rgb[0] * 255 * factor)))
+        g = max(0, min(255, int(rgb[1] * 255 * factor)))
+        b = max(0, min(255, int(rgb[2] * 255 * factor)))
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    svg_3d = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760" width="1120" height="760" font-family="Consolas, monospace">',
+        '<rect x="0" y="0" width="1120" height="760" fill="#0f172a"/>',
+        f'<text x="24" y="34" font-size="18" font-weight="bold" fill="#f8fafc">3D Parametric PCBA Isometric View: {path.name} ({bx2-bx1:.0f} x {by2-by1:.0f} mm)</text>',
+        '<text x="24" y="56" font-size="12" fill="#94a3b8">Exported also as 3D CAD mesh (.obj + .mtl) for Windows 3D Viewer / Blender</text>',
+    ]
+
+    # Sort boxes back-to-front by (x_mid + y_mid, z_min)
+    sorted_boxes = sorted(boxes, key=lambda it: (0 if it[0] == "PCB_FR4" else 1, (it[2] + it[5]) * 0.5 + (it[3] + it[6]) * 0.5, it[4]))
+
+    for ref, _val, x1, y1, z1, x2, y2, z2, _mat, rgb in sorted_boxes:
+        p001 = _iso(x1, y1, z2)
+        p101 = _iso(x2, y1, z2)
+        p111 = _iso(x2, y2, z2)
+        p011 = _iso(x1, y2, z2)
+        p100 = _iso(x2, y1, z1)
+        p110 = _iso(x2, y2, z1)
+        p010 = _iso(x1, y2, z1)
+
+        # Right face (+X: x2, y1..y2), Front face (+Y: x1..x2, y2), Top face (z2)
+        face_right = f"{p101[0]:.1f},{p101[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p110[0]:.1f},{p110[1]:.1f} {p100[0]:.1f},{p100[1]:.1f}"
+        face_front = f"{p011[0]:.1f},{p011[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p110[0]:.1f},{p110[1]:.1f} {p010[0]:.1f},{p010[1]:.1f}"
+        face_top = f"{p001[0]:.1f},{p001[1]:.1f} {p101[0]:.1f},{p101[1]:.1f} {p111[0]:.1f},{p111[1]:.1f} {p011[0]:.1f},{p011[1]:.1f}"
+
+        stroke = "#0f172a" if ref != "PCB_FR4" else "#facc15"
+        sw = "0.7" if ref != "PCB_FR4" else "1.4"
+        svg_3d.append(f'<polygon points="{face_right}" fill="{_hex(rgb, 0.72)}" stroke="{stroke}" stroke-width="{sw}"/>')
+        svg_3d.append(f'<polygon points="{face_front}" fill="{_hex(rgb, 0.56)}" stroke="{stroke}" stroke-width="{sw}"/>')
+        svg_3d.append(f'<polygon points="{face_top}" fill="{_hex(rgb, 1.00)}" stroke="{stroke}" stroke-width="{sw}"/>')
+
+        if ref in ("U8", "U7", "U1", "U2", "U3", "U4", "PD1", "PD2", "D1", "D2", "D3", "J1", "J2", "J3", "J_BAT", "BZ1", "B1", "B2", "B3", "FSR1"):
+            tx, ty = _iso(0.5 * (x1 + x2), 0.5 * (y1 + y2), z2 + 0.8)
+            svg_3d.append(
+                f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff" stroke="#0f172a" stroke-width="0.9">{ref}</text>'
+            )
+
+    svg_3d.append('<text x="24" y="736" font-size="11.5" fill="#cbd5e1">Notice: Parametric 3D CAD approximation from KiCad PCB coordinates (true vendor STEP bodies require KiCad CLI). Screening prototype only.</text>')
+    svg_3d.append("</svg>")
+    iso_svg_path = out_dir / f"{stem}_3d_iso.svg"
+    iso_svg_path.write_text("\n".join(svg_3d), encoding="utf-8")
+
+    return {
+        "ok": True,
+        "scope": "pure-python parametric 3D Wavefront OBJ + isometric SVG generated from .kicad_pcb geometry (not a vendor-library STEP export)",
+        "obj_path": str(obj_path),
+        "mtl_path": str(mtl_path),
+        "iso_svg_path": str(iso_svg_path),
+        "bodies_exported": len(boxes),
+    }
+
+
+@mcp.tool()
 def export_pcb_models_and_fab(pcb_path: str, output_dir: str) -> dict[str, Any]:
-    """Export PCB SVG (and 3D STEP/Gerbers when kicad-cli is installed)."""
+    """Export PCB SVG (and 3D STEP/Gerbers when kicad-cli is installed, or pure-Python 3D OBJ/ISO otherwise)."""
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = Path(pcb_path).stem
@@ -902,7 +1125,8 @@ def export_pcb_models_and_fab(pcb_path: str, output_dir: str) -> dict[str, Any]:
         return {
             "mode": "pure-python-lightweight",
             "svg": render_pcb_svg_py(pcb_path, str(out_dir / f"{stem}_pcb_preview.svg")),
-            "note": "STEP 3D and Gerber export require kicad-cli or an online KiCad viewer (e.g., KiCanvas / JLCPCB).",
+            "model_3d_py": render_pcb_3d_py(pcb_path, str(out_dir)),
+            "note": "Parametric 3D OBJ/MTL + Isometric SVG generated in Python. Vendor STEP 3D & Gerber export require KiCad CLI or KiCanvas/JLCPCB.",
         }
     svg_res = _run_cli(
         ["pcb", "export", "svg", "--layers", "F.Cu,B.Cu,F.SilkS,Edge.Cuts", "--output", str(out_dir / f"{stem}_pcb.svg"), pcb_path]

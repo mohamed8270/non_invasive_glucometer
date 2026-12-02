@@ -63,6 +63,7 @@ def build_and_validate() -> bool:
     bom = server.export_bom_csv_py(str(SCH_PATH), str(KICAD_DIR / "glucometer_v3_bom_grouped.csv"))
     sch_svg = server.render_schematic_svg_py(str(SCH_PATH), str(PREVIEWS_DIR / "glucometer_v3_sch.svg"))
     pcb_svg = server.render_pcb_svg_py(str(PCB_PATH), str(PREVIEWS_DIR / "glucometer_v3_pcb.svg"))
+    pcb_3d = server.render_pcb_3d_py(str(PCB_PATH), str(PREVIEWS_DIR))
 
     print("\n=== Pure-Python KiCad Validation & Preview Summary ===")
     print("SCH Val: ", json.dumps(val, indent=2))
@@ -70,6 +71,13 @@ def build_and_validate() -> bool:
     print("BOM:     ", json.dumps(bom, indent=2))
     print("SCH SVG: ", json.dumps(sch_svg, indent=2))
     print("PCB SVG: ", json.dumps(pcb_svg, indent=2))
+    print("PCB 3D:  ", json.dumps(pcb_3d, indent=2))
+
+    afe_sim = KICAD_DIR / "sim_v3_afe.py"
+    if afe_sim.is_file():
+        sim_res = _run([sys.executable, str(afe_sim)])
+        if sim_res.returncode != 0:
+            return False
 
     ml_script = ROOT / "ml_pipeline" / "train_loso_and_export.py"
     if ml_script.is_file():
