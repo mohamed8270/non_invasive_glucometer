@@ -112,3 +112,9 @@ SECTION 2: NEW 2024-2026 SCIENTIFIC RESEARCH & CLINICAL STANDARDS (ADDED 2026-12
 [U.S. FDA Medical Devices Safety Communications (Feb 2024 Alert)]
   "Do Not Use Smartwatches or Smart Rings to Measure Blood Glucose Levels"
   https://www.fda.gov/medical-devices/safety-communications
+
+--- Foundation Models & Glycemic Time-Series AI ---
+[Google Research & UNSW — GlucoFM]
+  GlucoFM: A foundation model for continuous glucose monitoring
+  (Dual-stream decomposition of slow glycemic trends vs. short-term deviations; pretrained on 109k+ hours of CGM data)
+  https://research.google/blog/glucofm-foundation-model-for-continuous-glucose-monitoring/
