@@ -1061,11 +1061,12 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
             _add_cyl(ref, fx, fy, pcb_t + 1.8, 1.35, pcb_t + 3.8, "therm_blue", (0.14, 0.48, 0.72))
             continue
 
-        if u_ref.startswith("B") and u_ref[1:].isdigit():
+        if u_ref in ("B1", "B2", "B3", "B_BOOT", "B_RST") or (u_ref.startswith("B") and u_ref[1:].isdigit()):
             # 6 mm tactile push button with metal plate & cylindrical plunger
             _add_box(ref, fx - 3.0, fy - 3.0, pcb_t + 0.2, fx + 3.0, fy + 3.0, pcb_t + 2.5, "ic_black", black_ic)
             _add_box(f"{ref}_cap", fx - 2.6, fy - 2.6, pcb_t + 2.5, fx + 2.6, fy + 2.6, pcb_t + 2.8, "metal_shell", silver_rgb)
-            _add_cyl(f"{ref}_btn", fx, fy, pcb_t + 2.8, 1.65, pcb_t + 4.3, "btn_dark", (0.20, 0.22, 0.26))
+            btn_mat, btn_rgb = ("btn_boot", (0.75, 0.22, 0.22)) if u_ref in ("B_BOOT", "B_RST") else ("btn_dark", (0.20, 0.22, 0.26))
+            _add_cyl(f"{ref}_btn", fx, fy, pcb_t + 2.8, 1.65, pcb_t + 4.3, btn_mat, btn_rgb)
             for lx in (-3.2, 3.2):
                 for ly in (-2.2, 2.2):
                     _add_box(f"{ref}_lg", fx + lx - 0.3, fy + ly - 0.3, pcb_t, fx + lx + 0.3, fy + ly + 0.3, pcb_t + 0.8, "silver", silver_rgb)
@@ -1096,8 +1097,8 @@ def render_pcb_3d_py(pcb_path: str, output_dir: str | None = None) -> dict[str, 
             label_anchors.append((ref, fx, fy, pcb_t + 2.7))
             continue
 
-        if u_ref in ("J2", "FSR1"):
-            n_pins = 4 if u_ref == "J2" else 2
+        if u_ref in ("J2", "FSR1", "J_UART"):
+            n_pins = 4 if u_ref in ("J2", "J_UART") else 2
             _add_box(ref, cx1, cy1, pcb_t, cx2, cy2, pcb_t + 2.5, "pin_hdr", (0.14, 0.16, 0.19))
             start_dx = -((n_pins - 1) * 2.54) * 0.5
             for pi in range(n_pins):
