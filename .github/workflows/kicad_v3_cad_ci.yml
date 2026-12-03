@@ -57,19 +57,24 @@ jobs:
 
       - name: PCB Zone Fill & Full KiCad DRC
         run: |
+          python3 -c "import pcbnew; b = pcbnew.LoadBoard('$PCB_FILE'); f = pcbnew.ZONE_FILLER(b); f.Fill(b.Zones()); pcbnew.SaveBoard('$PCB_FILE', b); print('Filled zones:', b.GetAreaCount())"
           set +e
-          kicad-cli pcb drc --refill-zones --save-board --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" > "$OUT_DIR/pcb/drc_cli.log" 2>&1
-          DRC_EXIT=$?
-          if [ ! -f "$OUT_DIR/pcb/glucometer_v3.drc.json" ]; then
-            kicad-cli pcb drc --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" >> "$OUT_DIR/pcb/drc_cli.log" 2>&1
-            DRC_EXIT=$?
-          fi
-          kicad-cli pcb drc --refill-zones --format report --severity-all --output "$OUT_DIR/pcb/glucometer_v3_drc.rpt" "$PCB_FILE" >> "$OUT_DIR/pcb/drc_cli.log" 2>&1
+          kicad-cli pcb drc --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" > "$OUT_DIR/pcb/drc_cli.log" 2>&1
+          kicad-cli pcb drc --format report --severity-all --output "$OUT_DIR/pcb/glucometer_v3_drc.rpt" "$PCB_FILE" >> "$OUT_DIR/pcb/drc_cli.log" 2>&1
           set -e
-          if [ "${{ inputs.strict_drc_gate }}" = "true" ] && [ "$DRC_EXIT" -ne 0 ]; then
-            cat "$OUT_DIR/pcb/drc_cli.log"
-            exit 1
-          fi
+          OUT_DIR="$OUT_DIR" STRICT_GATE="${{ inputs.strict_drc_gate }}" python3 - << 'PYEOF'
+          import json, os, sys
+          d = json.loads(open(os.environ["OUT_DIR"] + "/pcb/glucometer_v3.drc.json", encoding="utf-8").read())
+          errs = [v for v in d.get("violations", []) if v.get("severity") == "error"]
+          unconn = d.get("unconnected_items", [])
+          print(f"KiCad DRC summary: errors={len(errs)}, unconnected={len(unconn)}, total_violations={len(d.get('violations', []))}")
+          if os.environ.get("STRICT_GATE") == "true" and (errs or unconn):
+              for e in errs[:20]:
+                  print("ERROR:", e.get("type"), e.get("description"))
+              for u in unconn[:20]:
+                  print("UNCONNECTED:", u.get("description"))
+              sys.exit(1)
+          PYEOF
 
       - name: PCB Fabrication Exports (Gerbers, Excellon Drill, CPL, SVG & PDF)
         run: |

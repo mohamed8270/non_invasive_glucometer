@@ -830,7 +830,7 @@ def validate_kicad_pcb_py(pcb_path: str) -> dict[str, Any]:
                     return 0.0
         return math.sqrt(min_d2)
 
-    min_clr = 0.16  # 0.16 mm copper-edge clearance floor (targets 0.20 mm rule)
+    min_clr = 0.20  # 0.20 mm copper-edge clearance floor (matches KiCad 9 default DRC rule)
     copper_clearance_errors: list[str] = []
 
     for i in range(len(all_segs)):

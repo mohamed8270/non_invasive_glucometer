@@ -380,7 +380,7 @@ def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]], 
     elif pt == "TO92":
         for p in range(3):
             px = (p - 1) * 1.27
-            add_pad(str(p + 1), "thru_hole", "circle", px, 0.0, 1.4, 1.4, '"*.Cu" "*.Mask"', p, "(drill 0.75) ")
+            add_pad(str(p + 1), "thru_hole", "oval", px, 0.0, 0.95, 1.65, '"*.Cu" "*.Mask"', p, "(drill 0.65) ")
         cy = (-2.4, -1.5, 2.4, 1.5)
     elif pt in ("LED5", "THT_2", "TO46_2"):
         for p in range(2):
@@ -406,7 +406,7 @@ def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]], 
     elif pt == "USBC_16":
         for p in range(12):
             px = (p - 5.5) * 0.5
-            add_pad(str(p + 1), "smd", "rect", px, -2.2, 0.32, 1.1, '"F.Cu" "F.Paste" "F.Mask"', p)
+            add_pad(str(p + 1), "smd", "rect", px, -2.2, 0.28, 1.05, '"F.Cu" "F.Paste" "F.Mask"', p)
         for p, (sx, sy) in enumerate([(-4.3, -1.0), (4.3, -1.0), (-4.3, 1.8), (4.3, 1.8)]):
             add_pad(f"S{p+1}", "thru_hole", "oval", sx, sy, 1.2, 1.8, '"*.Cu" "*.Mask"', 12 + p, "(drill oval 0.7 1.3) ")
         cy = (-4.8, -3.5, 4.8, 3.5)
@@ -482,7 +482,7 @@ def _route_all_nets_mst(
         if (px, py) not in [(u[0], u[1]) for u in pts]:
             pts.append((px, py, lay, x1, y1, x2, y2))
 
-    clr = 0.195  # Safe above 0.16 mm DRC floor while cleanly escaping 0.50 mm pitch pins (0.12 + 0.195 = 0.315 < 0.34)
+    clr = 0.212  # Strictly clears KiCad 9 default 0.200 mm DRC rule while still escaping 0.50 mm pitch pins (0.105+0.212=0.317 < 0.35)
     via_r = 0.30  # 0.60 mm diameter via, 0.30 mm drill
     power_nets = {"VBUS_5V", "VBAT", "VDD_3V3", "AVDD_3V3", "AVDD_PRE", "L1_OUT"}
 
@@ -521,11 +521,11 @@ def _route_all_nets_mst(
     u7_bot_spread = {153.50: (152.25, 132.50), 154.00: (153.50, 133.00), 154.50: (154.50, 133.50), 155.00: (155.50, 133.00), 155.50: (156.75, 132.50)}
 
     for net, lay, x1, y1, x2, y2 in pad_rects:
-        if not net or net in ("AGND", "DGND"):
+        if not net:
             continue
         px, py = round(0.5 * (x1 + x2), 2), round(0.5 * (y1 + y2), 2)
         hw = 0.12 if net in power_nets else 0.105
-        if 153.0 <= px <= 156.0 and abs(py - 125.80) < 0.15:
+        if 153.0 <= px <= 156.0 and abs(py - 125.80) < 0.15 and net not in ("AGND", "DGND"):
             gx_u = round(px * 2) * 0.5
             tx, ty = u7_top_spread.get(gx_u, (round(px * 4) * 0.25, 123.50))
             mid_y = 124.75
@@ -540,26 +540,34 @@ def _route_all_nets_mst(
             pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
             pre_fanout_tips[(net, px, py)] = (tx, ty)
         elif 109.0 <= px <= 116.0 and abs(py - 154.30) < 0.15:
-            # J1 signals (VBUS_5V @ 110.25/114.75, USB_CC1 @ 111.25, USB_DM @ 111.75/112.75, USB_DP @ 112.25/113.25, USB_CC2 @ 113.75)
-            dx = (px - 112.50) * 1.65
-            tx = round((112.50 + dx) * 4) * 0.25
-            ty = 152.50 if abs(px - 112.50) > 1.8 else 151.75
-            mid_y = 153.25
-            pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
-            pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
-            pre_fanout_tips[(net, px, py)] = (tx, ty)
+            if net in ("AGND", "DGND"):
+                # Bond J1 end DGND pins (109.75 & 115.25) straight down/out to THT shield tabs S1/S2
+                tab_x = 108.20 if px < 112.50 else 116.80
+                pre_fanout_segs.append((net, 0, hw, px, py, px, 155.50))
+                pre_fanout_segs.append((net, 0, hw, px, 155.50, tab_x, 155.50))
+                pre_fanout_tips[(net, px, py)] = (tab_x, 155.50)
+            else:
+                # J1 signals (VBUS_5V @ 110.25/114.75, USB_CC1 @ 111.25, USB_DM @ 111.75/112.75, USB_DP @ 112.25/113.25, USB_CC2 @ 113.75)
+                dx = (px - 112.50) * 1.65
+                tx = round((112.50 + dx) * 4) * 0.25
+                ty = 152.50 if abs(px - 112.50) > 1.8 else 151.75
+                mid_y = 153.25
+                pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
+                pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
+                pre_fanout_tips[(net, px, py)] = (tx, ty)
 
     def _paint_blocked(net: str, hw: float) -> tuple[list[bytearray], bytearray]:
         blk = [bytearray(static_blk), bytearray(static_blk)]
         via_blk = bytearray(static_via_blk)
 
-        # Foreign pads (all pads whose net != current net, including "" floating pads)
+        # Foreign pads (all pads whose net != current net, plus THT holes on ANY net so vias never drill THT pads!)
         for p_net, lay, x1, y1, x2, y2 in pad_rects:
-            if p_net == net:
+            is_tht = "*.Cu" in lay
+            if p_net == net and not is_tht:
                 continue
             r_trk = hw + clr
-            r_via = via_r + clr
-            pad_layers = (0, 1) if "*.Cu" in lay else ((0,) if "F.Cu" in lay else (1,))
+            r_via = (via_r + 0.55) if (p_net == net and is_tht) else (via_r + clr)
+            pad_layers = (0, 1) if is_tht else ((0,) if "F.Cu" in lay else (1,))
             gx1 = max(0, int(math.floor((x1 - r_via - ox) / step)))
             gx2 = min(gw - 1, int(math.ceil((x2 + r_via - ox) / step)))
             gy1 = max(0, int(math.floor((y1 - r_via - oy) / step)))
@@ -574,7 +582,7 @@ def _route_all_nets_mst(
                     idx = gx * gh + gy
                     if d2 < r_via * r_via:
                         via_blk[idx] = 1
-                    if d2 < r_trk * r_trk:
+                    if p_net != net and d2 < r_trk * r_trk:
                         for pl in pad_layers:
                             blk[pl][idx] = 1
 
@@ -826,30 +834,49 @@ def _route_all_nets_mst(
     committed_segs = best_segs
     committed_vias = best_vias
 
-    # Ground stitching vias for SMD AGND/DGND pads (strictly verified obstacle-free!)
+    # Ground stitching vias for SMD AGND/DGND pads (strictly inside exact B.Cu zone polygons & obstacle-free!)
+    agnd_poly = [
+        (101.5, 116.5), (156.0, 116.5), (156.0, 135.7), (146.5, 135.7),
+        (146.5, 139.8), (143.0, 139.8), (143.0, 142.2), (117.5, 142.2),
+        (117.5, 140.2), (101.5, 140.2),
+    ]
+    dgnd_poly = [
+        (101.5, 101.2), (163.0, 101.2), (163.0, 117.9), (183.5, 117.9),
+        (183.5, 159.2), (101.5, 159.2), (101.5, 140.9), (116.8, 140.9),
+        (116.8, 142.9), (143.7, 142.9), (143.7, 140.5), (147.2, 140.5),
+        (147.2, 136.5), (156.7, 136.5), (156.7, 115.8), (101.5, 115.8),
+    ]
+
+    def _pt_in_poly_margin(px: float, py: float, poly: list[tuple[float, float]], margin: float = 0.35) -> bool:
+        inside = False
+        n = len(poly)
+        j = n - 1
+        for i in range(n):
+            xi, yi = poly[i]
+            xj, yj = poly[j]
+            if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi):
+                inside = not inside
+            if _pt_seg_dist2(px, py, xi, yi, xj, yj) < margin * margin:
+                return False
+            j = i
+        return inside
+
     def _is_clear_for_via(net: str, vx: float, vy: float) -> bool:
         if vx < 101.0 or vx > 184.0 or vy < 101.0 or vy > 159.0:
             return False
         if in_antenna_keepout(vx, vy) or in_mounting_hole(vx, vy, 0.85):
             return False
-        # Must sit inside its respective B.Cu ground zone!
-        if net == "AGND":
-            if not (102.5 <= vx <= 154.5 and 116.5 <= vy <= 142.5):
-                return False
-        else:  # DGND zones
-            in_dgnd = (
-                (102.5 <= vx <= 162.5 and 102.5 <= vy <= 115.0)
-                or (102.5 <= vx <= 182.5 and 144.0 <= vy <= 157.5)
-                or (156.0 <= vx <= 182.5 and 116.5 <= vy <= 157.5)
-            )
-            if not in_dgnd:
-                return False
+        poly = agnd_poly if net == "AGND" else dgnd_poly
+        if not _pt_in_poly_margin(vx, vy, poly, 0.35):
+            return False
         for p_net, _lay, x1, y1, x2, y2 in pad_rects:
-            if p_net == net:
+            is_tht = "*.Cu" in _lay
+            if p_net == net and not is_tht:
                 continue
             cx = max(x1, min(vx, x2))
             cy = max(y1, min(vy, y2))
-            if math.hypot(vx - cx, vy - cy) < via_r + clr:
+            req = (via_r + 0.55) if (p_net == net and is_tht) else (via_r + clr)
+            if math.hypot(vx - cx, vy - cy) < req:
                 return False
         for s_net, _slay, shw, sx1, sy1, sx2, sy2 in committed_segs:
             if s_net == net:
@@ -861,9 +888,25 @@ def _route_all_nets_mst(
                 return False
         return True
 
+    def _seg_seg_dist(ax1: float, ay1: float, ax2: float, ay2: float, bx1: float, by1: float, bx2: float, by2: float) -> float:
+        def _ccw(px: float, py: float, qx: float, qy: float, rx: float, ry: float) -> float:
+            return (qx - px) * (ry - py) - (qy - py) * (rx - px)
+        d1 = _ccw(ax1, ay1, ax2, ay2, bx1, by1)
+        d2 = _ccw(ax1, ay1, ax2, ay2, bx2, by2)
+        d3 = _ccw(bx1, by1, bx2, by2, ax1, ay1)
+        d4 = _ccw(bx1, by1, bx2, by2, ax2, ay2)
+        if ((d1 > 0 and d2 < 0) or (d1 < 0 and d2 > 0)) and ((d3 > 0 and d4 < 0) or (d3 < 0 and d4 > 0)):
+            return 0.0
+        return math.sqrt(min(
+            _pt_seg_dist2(ax1, ay1, bx1, by1, bx2, by2),
+            _pt_seg_dist2(ax2, ay2, bx1, by1, bx2, by2),
+            _pt_seg_dist2(bx1, by1, ax1, ay1, ax2, ay2),
+            _pt_seg_dist2(bx2, by2, ax1, ay1, ax2, ay2),
+        ))
+
     def _seg_clear(net: str, hw: float, sx1: float, sy1: float, sx2: float, sy2: float) -> bool:
-        for k in range(7):
-            t = k / 6.0
+        for k in range(13):
+            t = k / 12.0
             px, py = sx1 + t * (sx2 - sx1), sy1 + t * (sy2 - sy1)
             for p_net, lay, x1, y1, x2, y2 in pad_rects:
                 if p_net == net or ("*.Cu" not in lay and "F.Cu" not in lay):
@@ -872,29 +915,133 @@ def _route_all_nets_mst(
                 cy = max(y1, min(py, y2))
                 if math.hypot(px - cx, py - cy) < hw + clr:
                     return False
-            for s_net, slay, shw, ax1, ay1, ax2, ay2 in committed_segs:
-                if s_net == net or slay != 0:
-                    continue
-                if math.sqrt(_pt_seg_dist2(px, py, ax1, ay1, ax2, ay2)) < hw + shw + clr:
-                    return False
+        for s_net, slay, shw, ax1, ay1, ax2, ay2 in committed_segs:
+            if s_net == net or slay != 0:
+                continue
+            if _seg_seg_dist(sx1, sy1, sx2, sy2, ax1, ay1, ax2, ay2) < hw + shw + clr:
+                return False
         return True
 
+    stitched_pads: set[tuple[str, float, float]] = set()
+    # J1 end DGND pins pre-bonded straight to THT shield tabs S1/S2
+    stitched_pads.add(("DGND", 109.75, 154.30))
+    stitched_pads.add(("DGND", 115.25, 154.30))
     for x, y, net in all_pads:
         if net not in ("AGND", "DGND"):
             continue
-        pinfo = pad_info_map.get((net, round(x, 2), round(y, 2)))
-        if pinfo and "*.Cu" in pinfo[0]:
-            continue  # THT ground pads already connect directly through to B.Cu zone!
-        for dx, dy in [
-            (0.0, -1.25), (0.0, 1.25), (-1.25, 0.0), (1.25, 0.0),
-            (0.0, -2.0), (0.0, 2.0), (-2.0, 0.0), (2.0, 0.0),
-            (1.25, -1.25), (-1.25, -1.25), (1.25, 1.25), (-1.25, 1.25),
-        ]:
-            vx, vy = round(x + dx, 2), round(y + dy, 2)
-            if _is_clear_for_via(net, vx, vy) and _seg_clear(net, 0.125, x, y, vx, vy):
-                committed_segs.append((net, 0, 0.125, x, y, vx, vy))
+        rx, ry = round(x, 2), round(y, 2)
+        pinfo = pad_info_map.get((net, rx, ry))
+        if not pinfo or "*.Cu" in pinfo[0] or (net, rx, ry) in stitched_pads:
+            continue  # THT ground pads & pre-bonded pads already reach B.Cu zone!
+        tip_g = pre_fanout_tips.get((net, rx, ry))
+        ax_g, ay_g = tip_g if tip_g else (x, y)
+        # Search concentric grid offsets from 1.0 mm to 3.0 mm so SMD ground pads reach B.Cu cleanly
+        cand_offsets = []
+        for ix in range(-12, 13):
+            for iy in range(-12, 13):
+                dx, dy = ix * 0.25, iy * 0.25
+                d = math.hypot(dx, dy)
+                if 0.95 <= d <= 3.1:
+                    cand_offsets.append((d, dx, dy))
+        cand_offsets.sort()
+        for _d, dx, dy in cand_offsets:
+            vx, vy = round(ax_g + dx, 2), round(ay_g + dy, 2)
+            if _is_clear_for_via(net, vx, vy) and _seg_clear(net, 0.125, ax_g, ay_g, vx, vy):
+                committed_segs.append((net, 0, 0.125, ax_g, ay_g, vx, vy))
                 committed_vias.append((net, vx, vy))
+                stitched_pads.add((net, rx, ry))
                 break
+
+    # A* fallback for any remaining crowded SMD AGND/DGND pads so 100% of ground pads connect cleanly
+    for x, y, net in all_pads:
+        if net not in ("AGND", "DGND"):
+            continue
+        rx, ry = round(x, 2), round(y, 2)
+        pinfo = pad_info_map.get((net, rx, ry))
+        if not pinfo or "*.Cu" in pinfo[0] or (net, rx, ry) in stitched_pads:
+            continue
+        lay, x1, y1, x2, y2 = pinfo
+        hw_g = 0.105
+        blk, via_blk = _paint_blocked(net, hw_g)
+        # Never place a ground via inside RF keepout, mounting holes, outside its net's B.Cu zone, or near ANY THT hole
+        poly = agnd_poly if net == "AGND" else dgnd_poly
+        for gx in range(3, gw - 3):
+            vx_g = round(ox + gx * step, 2)
+            for gy in range(3, gh - 3):
+                idx = gx * gh + gy
+                if via_blk[idx]:
+                    continue
+                vy_g = round(oy + gy * step, 2)
+                if not _pt_in_poly_margin(vx_g, vy_g, poly, 0.35):
+                    via_blk[idx] = 1
+        for p_net, play, px1, py1, px2, py2 in pad_rects:
+            if p_net == net and "*.Cu" in play:
+                r_tht = via_r + 0.55
+                for gx in range(max(3, int((px1 - r_tht - ox) / step)), min(gw - 3, int((px2 + r_tht - ox) / step) + 1)):
+                    px_g = ox + gx * step
+                    cx = max(px1, min(px_g, px2))
+                    for gy in range(max(3, int((py1 - r_tht - oy) / step)), min(gh - 3, int((py2 + r_tht - oy) / step) + 1)):
+                        py_g = oy + gy * step
+                        cy = max(py1, min(py_g, py2))
+                        if math.hypot(px_g - cx, py_g - cy) < r_tht:
+                            via_blk[gx * gh + gy] = 1
+
+        tip_fb = pre_fanout_tips.get((net, rx, ry))
+        if tip_fb:
+            sl, sx, sy = 0, *to_grid(*tip_fb)
+            ax_fb, ay_fb = tip_fb
+        else:
+            sl, sx, sy = _pad_grid_anchor(blk, rx, ry, lay, x1, y1, x2, y2)
+            ax_fb, ay_fb = x, y
+        targets: set[tuple[int, int, int]] = set()
+        for v_net, vx, vy in committed_vias:
+            if v_net == net:
+                vgx, vgy = to_grid(vx, vy)
+                if blk[0][vgx * gh + vgy] == 0:
+                    targets.add((0, vgx, vgy))
+                if blk[1][vgx * gh + vgy] == 0:
+                    targets.add((1, vgx, vgy))
+        for sn, srx, sry in stitched_pads:
+            if sn == net:
+                sgx, sgy = to_grid(srx, sry)
+                if blk[0][sgx * gh + sgy] == 0:
+                    targets.add((0, sgx, sgy))
+        for p_net, play, px1, py1, px2, py2 in pad_rects:
+            if p_net == net and "*.Cu" in play:
+                tgx, tgy = to_grid(0.5 * (px1 + px2), 0.5 * (py1 + py2))
+                for l in (0, 1):
+                    if blk[l][tgx * gh + tgy] == 0:
+                        targets.add((l, tgx, tgy))
+        if not targets:
+            continue
+        path = _astar_route_tree(blk, via_blk, (sl, sx, sy), targets)
+        if path:
+            sx_mm, sy_mm = to_mm(sx, sy)
+            if math.hypot(sx_mm - ax_fb, sy_mm - ay_fb) > 0.002:
+                committed_segs.append((net, sl, hw_g, ax_fb, ay_fb, sx_mm, sy_mm))
+            i = 0
+            while i < len(path) - 1:
+                l_cur, x_start, y_start = path[i]
+                l_nxt, x_nxt, y_nxt = path[i + 1]
+                if l_nxt != l_cur:
+                    vx, vy = to_mm(x_start, y_start)
+                    if (net, vx, vy) not in committed_vias:
+                        committed_vias.append((net, vx, vy))
+                    i += 1
+                    continue
+                dx, dy = x_nxt - x_start, y_nxt - y_start
+                j = i + 1
+                while j + 1 < len(path):
+                    nl, nx, ny = path[j + 1]
+                    if nl == l_cur and (nx - path[j][1]) == dx and (ny - path[j][2]) == dy:
+                        j += 1
+                    else:
+                        break
+                p1x, p1y = to_mm(x_start, y_start)
+                p2x, p2y = to_mm(path[j][1], path[j][2])
+                committed_segs.append((net, l_cur, hw_g, p1x, p1y, p2x, p2y))
+                i = j
+            stitched_pads.add((net, rx, ry))
 
     # Split collinear segments at interior T-junctions (same-net endpoints, vias, or pad centers)
     # so topology is graph-exact for every DRC/netlist checker as well as KiCad pcbnew.
@@ -1116,13 +1263,24 @@ def build_project(out_dir: Path) -> dict[str, str]:
 
     tracks, vias = _route_all_nets_mst(all_pads, all_pad_rects)
 
+    agnd_pts_str = " ".join(f"(xy {x} {y})" for x, y in [
+        (101.5, 116.5), (156.0, 116.5), (156.0, 135.7), (146.5, 135.7),
+        (146.5, 139.8), (143.0, 139.8), (143.0, 142.2), (117.5, 142.2),
+        (117.5, 140.2), (101.5, 140.2),
+    ])
+    dgnd_pts_str = " ".join(f"(xy {x} {y})" for x, y in [
+        (101.5, 101.2), (163.0, 101.2), (163.0, 117.9), (183.5, 117.9),
+        (183.5, 159.2), (101.5, 159.2), (101.5, 140.9), (116.8, 140.9),
+        (116.8, 142.9), (143.7, 142.9), (143.7, 140.5), (147.2, 140.5),
+        (147.2, 136.5), (156.7, 136.5), (156.7, 115.8), (101.5, 115.8),
+    ])
     zones_sexpr = f"""  (zone (net {NET_IDX['AGND']}) (net_name "AGND") (layer "B.Cu") (uuid "{_uid()}")
     (hatch edge 0.5)
     (priority 0)
     (connect_pads (clearance 0.25))
     (min_thickness 0.25)
     (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
-    (polygon (pts (xy 102 116) (xy 155 116) (xy 155 143) (xy 102 143)))
+    (polygon (pts {agnd_pts_str}))
   )
   (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
     (hatch edge 0.5)
@@ -1130,23 +1288,7 @@ def build_project(out_dir: Path) -> dict[str, str]:
     (connect_pads (clearance 0.25))
     (min_thickness 0.25)
     (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
-    (polygon (pts (xy 102 102) (xy 163 102) (xy 163 115.5) (xy 102 115.5)))
-  )
-  (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
-    (hatch edge 0.5)
-    (priority 0)
-    (connect_pads (clearance 0.25))
-    (min_thickness 0.25)
-    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
-    (polygon (pts (xy 102 143.5) (xy 155.5 143.5) (xy 155.5 158) (xy 102 158)))
-  )
-  (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
-    (hatch edge 0.5)
-    (priority 0)
-    (connect_pads (clearance 0.25))
-    (min_thickness 0.25)
-    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
-    (polygon (pts (xy 155.8 118) (xy 183 118) (xy 183 158) (xy 155.8 158)))
+    (polygon (pts {dgnd_pts_str}))
   )"""
 
     pcb_text = (
@@ -1174,10 +1316,10 @@ def build_project(out_dir: Path) -> dict[str, str]:
         f'  (setup (pad_to_mask_clearance 0.05))\n'
         f'{net_defs}\n'
         f'  (gr_rect (start 100 100) (end 185 160) (stroke (width 0.15) (type default)) (fill none) (layer "Edge.Cuts") (uuid "{_uid()}"))'
-        f'\n  (gr_rect (start 164 102) (end 182 117) (stroke (width 0.15) (type dash)) (fill none) (layer "F.SilkS") (uuid "{_uid()}"))'
-        f'\n  (gr_text "RF ANTENNA KEEPOUT" (at 172 114.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.8 0.8) (thickness 0.14))))'
+        f'\n  (gr_rect (start 166.5 102) (end 182.5 115.5) (stroke (width 0.15) (type dash)) (fill none) (layer "F.SilkS") (uuid "{_uid()}"))'
+        f'\n  (gr_text "RF ANTENNA KEEPOUT" (at 174.5 113.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.8 0.8) (thickness 0.14))))'
         f'\n  (gr_text "ANALOG ZONE" (at 114 101.8) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.85 0.85) (thickness 0.15))))'
-        f'\n  (gr_text "DIGITAL / EDGE-AI V3.4" (at 155 151.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.8 0.8) (thickness 0.14))))'
+        f'\n  (gr_text "DIGITAL / EDGE-AI V3.4" (at 145.0 149.2) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.8 0.8) (thickness 0.14))))'
         f'\n{chr(10).join(fp_blocks)}\n'
         f'{chr(10).join(tracks)}\n'
         f'{chr(10).join(vias)}\n'
