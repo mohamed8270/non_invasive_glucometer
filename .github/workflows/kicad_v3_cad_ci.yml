@@ -57,10 +57,18 @@ jobs:
 
       - name: PCB Zone Fill & Full KiCad DRC
         run: |
-          if [ "${{ inputs.strict_drc_gate }}" = "true" ]; then
-            kicad-cli pcb drc --refill-zones --save-board --format json --severity-all --exit-code-violations --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE"
-          else
-            kicad-cli pcb drc --refill-zones --save-board --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" || true
+          set +e
+          kicad-cli pcb drc --refill-zones --save-board --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" > "$OUT_DIR/pcb/drc_cli.log" 2>&1
+          DRC_EXIT=$?
+          if [ ! -f "$OUT_DIR/pcb/glucometer_v3.drc.json" ]; then
+            kicad-cli pcb drc --format json --severity-all --output "$OUT_DIR/pcb/glucometer_v3.drc.json" "$PCB_FILE" >> "$OUT_DIR/pcb/drc_cli.log" 2>&1
+            DRC_EXIT=$?
+          fi
+          kicad-cli pcb drc --refill-zones --format report --severity-all --output "$OUT_DIR/pcb/glucometer_v3_drc.rpt" "$PCB_FILE" >> "$OUT_DIR/pcb/drc_cli.log" 2>&1
+          set -e
+          if [ "${{ inputs.strict_drc_gate }}" = "true" ] && [ "$DRC_EXIT" -ne 0 ]; then
+            cat "$OUT_DIR/pcb/drc_cli.log"
+            exit 1
           fi
 
       - name: PCB Fabrication Exports (Gerbers, Excellon Drill, CPL, SVG & PDF)

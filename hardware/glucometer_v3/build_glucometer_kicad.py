@@ -130,13 +130,13 @@ def _esp32_nets() -> tuple[str, ...]:
 COMPONENTS: list[Comp] = [
     # --- Power Management & Isolation ---
     Comp("J1", "USB_C_Receptacle", "Connector:USB_C_Receptacle_USB2.0_16P", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "USBC_16",
-         38.1, 38.1, 112.5, 155.5,
+         38.1, 38.1, 112.5, 156.5,
          ("DGND", "VBUS_5V", "", "USB_CC1", "USB_DM", "USB_DP", "USB_DM", "USB_DP", "USB_CC2", "", "VBUS_5V", "DGND", "DGND", "DGND", "DGND", "DGND"),
          "5V USB-C power & native USB flashing/data"),
     Comp("R_CC1", "5.1k_1%", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
-         30.48, 45.72, 106.5, 149.8, ("USB_CC1", "DGND"), "USB-C CC1 5V sink identification pull-down"),
+         30.48, 45.72, 105.5, 149.2, ("USB_CC1", "DGND"), "USB-C CC1 5V sink identification pull-down"),
     Comp("R_CC2", "5.1k_1%", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
-         30.48, 53.34, 118.2, 150.5, ("USB_CC2", "DGND"), "USB-C CC2 5V sink identification pull-down"),
+         30.48, 53.34, 118.5, 149.8, ("USB_CC2", "DGND"), "USB-C CC2 5V sink identification pull-down"),
     Comp("J_BAT", "LiPo_3.7V", "Connector_Generic:Conn_01x02", "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical", "HDR_2",
          50.8, 55.88, 122.0, 154.0, ("VBAT", "DGND"), "3.7V Li-Po battery connector"),
     Comp("U4", "TP4056", "Battery_Management:TP4056", "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm", "SOIC8_EP",
@@ -273,24 +273,24 @@ COMPONENTS: list[Comp] = [
          ("AGND", "ADC_RDY_IRQ", "AGND", "ADC_AIN0_VISNIR", "ADC_AIN1_SWIR", "ADC_AIN2_FORCE", "ADC_AIN3_TEMP", "AVDD_3V3", "I2C_SDA", "I2C_SCL"),
          "16-bit 860 SPS Delta-Sigma ADC"),
     Comp("C_DEC4", "100nF", "Device:C", "Capacitor_SMD:C_0805_2012Metric", "0805",
-         261.62, 60.96, 154.5, 122.5, ("AVDD_3V3", "AGND"), "ADS1115 supply decoupling"),
+         261.62, 60.96, 153.5, 120.8, ("AVDD_3V3", "AGND"), "ADS1115 supply decoupling"),
     Comp("R11", "10k", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
-         281.94, 96.52, 158.5, 122.5, ("VDD_3V3", "ADC_RDY_IRQ"), "ADS1115 ALERT/RDY pull-up"),
+         281.94, 96.52, 159.0, 120.8, ("VDD_3V3", "ADC_RDY_IRQ"), "ADS1115 ALERT/RDY pull-up"),
     Comp("R_SDA", "4.7k", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
-         289.56, 66.04, 158.5, 129.0, ("VDD_3V3", "I2C_SDA"), "I2C SDA pull-up"),
+         289.56, 66.04, 159.8, 129.0, ("VDD_3V3", "I2C_SDA"), "I2C SDA pull-up"),
     Comp("R_SCL", "4.7k", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
-         297.18, 66.04, 158.5, 132.0, ("VDD_3V3", "I2C_SCL"), "I2C SCL pull-up"),
+         297.18, 66.04, 159.8, 133.5, ("VDD_3V3", "I2C_SCL"), "I2C SCL pull-up"),
 
     Comp("U8", "ESP32-S3-WROOM-1", "RF_Module:ESP32-S3-WROOM-1", "RF_Module:ESP32-S3-WROOM-1", "ESP32S3_WROOM1",
          325.12, 86.36, 173.0, 124.0, _esp32_nets(), "Standalone Edge-AI MCU (TFLite Micro / XGBoost)"),
     Comp("R_EN", "10k", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
-         309.88, 68.58, 162.0, 114.0, ("VDD_3V3", "MCU_EN"), "ESP32-S3 EN pull-up"),
+         309.88, 68.58, 161.2, 114.0, ("VDD_3V3", "MCU_EN"), "ESP32-S3 EN pull-up"),
     Comp("C_EN", "1uF", "Device:C", "Capacitor_SMD:C_0805_2012Metric", "0805",
-         309.88, 76.2, 162.0, 117.0, ("MCU_EN", "DGND"), "ESP32-S3 EN RC reset delay"),
+         309.88, 76.2, 161.2, 117.0, ("MCU_EN", "DGND"), "ESP32-S3 EN RC reset delay"),
     Comp("C_MCU1", "10uF", "Device:C", "Capacitor_SMD:C_0805_2012Metric", "0805",
-         320.04, 66.04, 162.0, 120.0, ("VDD_3V3", "DGND"), "ESP32-S3 bulk decoupling"),
+         320.04, 66.04, 160.8, 123.8, ("VDD_3V3", "DGND"), "ESP32-S3 bulk decoupling"),
     Comp("C_MCU2", "100nF", "Device:C", "Capacitor_SMD:C_0805_2012Metric", "0805",
-         327.66, 66.04, 162.0, 123.0, ("VDD_3V3", "DGND"), "ESP32-S3 HF decoupling"),
+         327.66, 66.04, 160.8, 126.3, ("VDD_3V3", "DGND"), "ESP32-S3 HF decoupling"),
     Comp("B_BOOT", "BTN_Boot_IO0", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
          297.18, 127.0, 131.5, 155.0, ("MCU_BOOT", "MCU_BOOT", "DGND", "DGND"), "Hold BOOT + tap RST to flash via USB-C"),
     Comp("B_RST", "BTN_Reset_EN", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
@@ -299,17 +299,17 @@ COMPONENTS: list[Comp] = [
          355.6, 127.0, 173.0, 140.0, ("VDD_3V3", "UART_TX", "UART_RX", "DGND"), "Backup 3.3V UART0 programming & serial header"),
 
     Comp("J2", "OLED_SH1106_1.3", "Connector_Generic:Conn_01x04", "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical", "HDR_4",
-         325.12, 144.78, 170.0, 145.0, ("VDD_3V3", "DGND", "I2C_SCL", "I2C_SDA"), "Standalone I2C 1.3in OLED display"),
+         325.12, 144.78, 170.0, 146.5, ("VDD_3V3", "DGND", "I2C_SCL", "I2C_SDA"), "Standalone I2C 1.3in OLED display"),
     Comp("J3", "MicroSD_SPI", "Connector:Micro_SD_Card", "Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5", "MICROSD",
-         355.6, 144.78, 152.5, 144.0, ("DGND", "SD_CS", "SD_MOSI", "VDD_3V3", "SD_CLK", "DGND", "SD_MISO", "DGND", "DGND"), "Anonymized raw PPG waveform logger"),
+         355.6, 144.78, 152.5, 143.0, ("DGND", "SD_CS", "SD_MOSI", "VDD_3V3", "SD_CLK", "DGND", "SD_MISO", "DGND", "DGND"), "Anonymized raw PPG waveform logger"),
 
     # User Tactile Buttons & Buzzer Driver
     Comp("B1", "BTN_Measure", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
-         312.42, 162.56, 159.0, 155.0, ("BTN_MEAS", "BTN_MEAS", "DGND", "DGND"), "Start measurement / log button"),
+         312.42, 162.56, 152.0, 155.0, ("BTN_MEAS", "BTN_MEAS", "DGND", "DGND"), "Start measurement / log button"),
     Comp("B2", "BTN_Calibrate", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
-         327.66, 162.56, 166.5, 155.0, ("BTN_CAL", "BTN_CAL", "DGND", "DGND"), "Reset / personal bias calibrate button"),
+         327.66, 162.56, 162.0, 155.0, ("BTN_CAL", "BTN_CAL", "DGND", "DGND"), "Reset / personal bias calibrate button"),
     Comp("B3", "BTN_Mode", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
-         342.9, 162.56, 174.0, 155.0, ("BTN_MODE", "BTN_MODE", "DGND", "DGND"), "Toggle Edge-AI vs Raw Logger mode"),
+         342.9, 162.56, 172.0, 155.0, ("BTN_MODE", "BTN_MODE", "DGND", "DGND"), "Toggle Edge-AI vs Raw Logger mode"),
     Comp("Q_BZ", "2N2222A", "Transistor_BJT:2N2222", "Package_TO_SOT_THT:TO-92_Inline", "TO92",
          350.52, 116.84, 156.5, 114.0, ("BUZZ_SINK", "QBZ_BASE", "DGND"), "Buzzer low-side transistor switch"),
     Comp("R_BZ", "1k", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
@@ -326,10 +326,11 @@ def _net_attr(net_name: str) -> str:
     return f'(net {idx} "{net_name}")'
 
 
-def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]]]:
-    """Generate realistic package pad geometry, Fab courtyard, and absolute pad coordinates."""
+def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]], list[tuple[str, str, float, float, float, float]]]:
+    """Generate realistic package pad geometry, Fab courtyard, absolute pad centers, and full pad copper boxes."""
     lines: list[str] = []
     abs_pads: list[tuple[float, float, str]] = []
+    pad_rects: list[tuple[str, str, float, float, float, float]] = []
     nets = c.pad_nets
     pt = c.pkg_type
 
@@ -337,8 +338,10 @@ def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]]]:
         net_name = nets[net_idx_pos] if net_idx_pos < len(nets) else ""
         n_attr = _net_attr(net_name) if net_name else '(net 0 "")'
         lines.append(f'    (pad "{num}" {ptype} {shape} (at {lx:.2f} {ly:.2f}) (size {sx:.2f} {sy:.2f}) {extra}(layers {layers}) {n_attr})')
+        ax, ay = c.pcb_x + lx, c.pcb_y + ly
+        pad_rects.append((net_name, layers, ax - 0.5 * sx, ay - 0.5 * sy, ax + 0.5 * sx, ay + 0.5 * sy))
         if net_name:
-            abs_pads.append((c.pcb_x + lx, c.pcb_y + ly, net_name))
+            abs_pads.append((ax, ay, net_name))
 
     if pt == "0805":
         add_pad("1", "smd", "rect", -0.95, 0.0, 1.0, 1.3, '"F.Cu" "F.Paste" "F.Mask"', 0)
@@ -399,7 +402,7 @@ def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]]]:
         coords = [(-3.25, -2.25), (3.25, -2.25), (-3.25, 2.25), (3.25, 2.25)]
         for p, (px, py) in enumerate(coords):
             add_pad(str(p + 1), "thru_hole", "circle", px, py, 1.8, 1.8, '"*.Cu" "*.Mask"', p, "(drill 1.0) ")
-        cy = (-3.6, -3.2, 3.6, 3.2)
+        cy = (-4.4, -3.4, 4.4, 3.4)
     elif pt == "USBC_16":
         for p in range(12):
             px = (p - 5.5) * 0.5
@@ -432,78 +435,522 @@ def _gen_pads(c: Comp) -> tuple[list[str], str, list[tuple[float, float, str]]]:
         f'    (fp_rect (start {x1:.2f} {y1:.2f}) (end {x2:.2f} {y2:.2f}) '
         f'(stroke (width 0.12) (type default)) (fill none) (layer "F.CrtYd") (uuid "{_uid()}"))'
     )
-    return lines, courtyard, abs_pads
+    return lines, courtyard, abs_pads, pad_rects
 
 
-def _route_all_nets_mst(all_pads: list[tuple[float, float, str]]) -> tuple[list[str], list[str]]:
-    """Route every multi-pad net via Minimum Spanning Tree using orthogonal F.Cu/B.Cu + vias."""
-    by_net: dict[str, list[tuple[float, float]]] = {}
-    for x, y, net in all_pads:
-        if net in ("AGND", "DGND"):
-            continue
-        pts = by_net.setdefault(net, [])
-        if (round(x, 2), round(y, 2)) not in [(round(px, 2), round(py, 2)) for px, py in pts]:
-            pts.append((x, y))
+def _route_all_nets_mst(
+    all_pads: list[tuple[float, float, str]],
+    pad_rects: list[tuple[str, str, float, float, float, float]],
+) -> tuple[list[str], list[str]]:
+    """Collision-free 2-layer A* maze router (0.25 mm grid) enforcing copper clearance & RF keep-out."""
+    import heapq
+    import math
 
-    tracks: list[str] = []
-    vias: list[str] = []
-    power_nets = {"VBUS_5V", "VBAT", "VDD_3V3", "AVDD_3V3", "AVDD_PRE", "L1_OUT"}
+    step = 0.25
+    ox, oy = 100.0, 100.0
+    gw, gh = 341, 241  # 100..185 x 100..160 mm
+
+    def to_grid(x: float, y: float) -> tuple[int, int]:
+        return (
+            max(3, min(gw - 4, round((x - ox) / step))),
+            max(3, min(gh - 4, round((y - oy) / step))),
+        )
+
+    def to_mm(gx: int, gy: int) -> tuple[float, float]:
+        return (round(ox + gx * step, 2), round(oy + gy * step, 2))
 
     def in_antenna_keepout(x: float, y: float) -> bool:
         return 163.5 <= x <= 182.5 and 101.5 <= y <= 117.5
 
-    for net, pts in sorted(by_net.items()):
-        if len(pts) < 2:
+    mh_pts = [(104.0, 104.0), (181.0, 104.0), (104.0, 156.0), (181.0, 156.0)]
+
+    def in_mounting_hole(x: float, y: float, margin: float = 0.4) -> bool:
+        r2 = (1.6 + margin) ** 2
+        return any((x - hx) ** 2 + (y - hy) ** 2 <= r2 for hx, hy in mh_pts)
+
+    # Identify pad properties per coordinate
+    pad_info_map: dict[tuple[str, float, float], tuple[str, float, float, float, float]] = {}
+    by_net: dict[str, list[tuple[float, float, str, float, float, float, float]]] = {}
+    for net, lay, x1, y1, x2, y2 in pad_rects:
+        if not net:
             continue
-        width = 0.45 if net in power_nets else 0.25
-        n_idx = NET_IDX[net]
-        # Prim's MST over pads of this net
-        connected = [pts[0]]
-        remaining = list(pts[1:])
-        while remaining:
-            best_pair = None
-            best_dist = float("inf")
-            for u in connected:
-                for v in remaining:
-                    d = abs(u[0] - v[0]) + abs(u[1] - v[1])
-                    if d < best_dist:
-                        best_dist = d
-                        best_pair = (u, v)
-            assert best_pair is not None
-            (x1, y1), (x2, y2) = best_pair
-            connected.append((x2, y2))
-            remaining.remove((x2, y2))
+        px, py = round(0.5 * (x1 + x2), 2), round(0.5 * (y1 + y2), 2)
+        pad_info_map[(net, px, py)] = (lay, x1, y1, x2, y2)
+        if net in ("AGND", "DGND"):
+            continue
+        pts = by_net.setdefault(net, [])
+        if (px, py) not in [(u[0], u[1]) for u in pts]:
+            pts.append((px, py, lay, x1, y1, x2, y2))
 
-            if abs(x1 - x2) < 1e-3 or abs(y1 - y2) < 1e-3:
-                tracks.append(
-                    f'  (segment (start {x1:.2f} {y1:.2f}) (end {x2:.2f} {y2:.2f}) (width {width}) (layer "F.Cu") (net {n_idx}) (uuid "{_uid()}"))'
-                )
-            else:
-                # Choose elbow outside RF antenna keep-out; route horizontal on F.Cu, vertical on B.Cu with via
-                cx, cy = (x2, y1) if not in_antenna_keepout(x2, y1) else (x1, y2)
-                if not in_antenna_keepout(cx, cy):
-                    tracks.append(
-                        f'  (segment (start {x1:.2f} {y1:.2f}) (end {cx:.2f} {cy:.2f}) (width {width}) (layer "F.Cu") (net {n_idx}) (uuid "{_uid()}"))'
-                    )
-                    tracks.append(
-                        f'  (segment (start {cx:.2f} {cy:.2f}) (end {x2:.2f} {y2:.2f}) (width {width}) (layer "B.Cu") (net {n_idx}) (uuid "{_uid()}"))'
-                    )
-                    vias.append(
-                        f'  (via (at {cx:.2f} {cy:.2f}) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net {n_idx}) (uuid "{_uid()}"))'
-                    )
+    clr = 0.195  # Safe above 0.16 mm DRC floor while cleanly escaping 0.50 mm pitch pins (0.12 + 0.195 = 0.315 < 0.34)
+    via_r = 0.30  # 0.60 mm diameter via, 0.30 mm drill
+    power_nets = {"VBUS_5V", "VBAT", "VDD_3V3", "AVDD_3V3", "AVDD_PRE", "L1_OUT"}
 
-    # Add ground stitching vias for SMD AGND/DGND pads directly into B.Cu zones
+    committed_segs: list[tuple[str, int, float, float, float, float, float]] = []  # (net, layer, hw, x1, y1, x2, y2)
+    committed_vias: list[tuple[str, float, float]] = []
+
+    def _pt_seg_dist2(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        if l2 < 1e-12:
+            return (px - x1) ** 2 + (py - y1) ** 2
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+        qx, qy = x1 + t * dx, y1 + t * dy
+        return (px - qx) ** 2 + (py - qy) ** 2
+
+    # Precompute static board perimeter + RF keepout + M3 holes obstacle grids once (huge speedup!)
+    static_blk = bytearray(gw * gh)
+    static_via_blk = bytearray(gw * gh)
+    for gx in range(gw):
+        x = ox + gx * step
+        edge_x = x < 100.75 or x > 184.25
+        for gy in range(gh):
+            y = oy + gy * step
+            idx = gx * gh + gy
+            if edge_x or y < 100.75 or y > 159.25 or in_antenna_keepout(x, y) or in_mounting_hole(x, y, 0.5):
+                static_blk[idx] = 1
+                static_via_blk[idx] = 1
+            elif in_mounting_hole(x, y, 0.85):
+                static_via_blk[idx] = 1
+
+    # Pre-build U7 (MSOP-10 @ 154.5, 128.0) and J1 (USBC @ 112.5, 156.5) STAGGERED wide-pitch fanout stubs
+    # so 0.50 mm pitch pins fan out to >= 1.00 mm tip spacing where vias and cross-traces clear cleanly!
+    pre_fanout_segs: list[tuple[str, int, float, float, float, float, float]] = []
+    pre_fanout_tips: dict[tuple[str, float, float], tuple[float, float]] = {}
+    u7_top_spread = {153.50: (152.25, 123.50), 154.00: (153.50, 123.00), 154.50: (154.50, 122.50), 155.00: (155.50, 123.00), 155.50: (156.75, 123.50)}
+    u7_bot_spread = {153.50: (152.25, 132.50), 154.00: (153.50, 133.00), 154.50: (154.50, 133.50), 155.00: (155.50, 133.00), 155.50: (156.75, 132.50)}
+
+    for net, lay, x1, y1, x2, y2 in pad_rects:
+        if not net or net in ("AGND", "DGND"):
+            continue
+        px, py = round(0.5 * (x1 + x2), 2), round(0.5 * (y1 + y2), 2)
+        hw = 0.12 if net in power_nets else 0.105
+        if 153.0 <= px <= 156.0 and abs(py - 125.80) < 0.15:
+            gx_u = round(px * 2) * 0.5
+            tx, ty = u7_top_spread.get(gx_u, (round(px * 4) * 0.25, 123.50))
+            mid_y = 124.75
+            pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
+            pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
+            pre_fanout_tips[(net, px, py)] = (tx, ty)
+        elif 153.0 <= px <= 156.0 and abs(py - 130.20) < 0.15:
+            gx_u = round(px * 2) * 0.5
+            tx, ty = u7_bot_spread.get(gx_u, (round(px * 4) * 0.25, 132.50))
+            mid_y = 131.25
+            pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
+            pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
+            pre_fanout_tips[(net, px, py)] = (tx, ty)
+        elif 109.0 <= px <= 116.0 and abs(py - 154.30) < 0.15:
+            # J1 signals (VBUS_5V @ 110.25/114.75, USB_CC1 @ 111.25, USB_DM @ 111.75/112.75, USB_DP @ 112.25/113.25, USB_CC2 @ 113.75)
+            dx = (px - 112.50) * 1.65
+            tx = round((112.50 + dx) * 4) * 0.25
+            ty = 152.50 if abs(px - 112.50) > 1.8 else 151.75
+            mid_y = 153.25
+            pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
+            pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
+            pre_fanout_tips[(net, px, py)] = (tx, ty)
+
+    def _paint_blocked(net: str, hw: float) -> tuple[list[bytearray], bytearray]:
+        blk = [bytearray(static_blk), bytearray(static_blk)]
+        via_blk = bytearray(static_via_blk)
+
+        # Foreign pads (all pads whose net != current net, including "" floating pads)
+        for p_net, lay, x1, y1, x2, y2 in pad_rects:
+            if p_net == net:
+                continue
+            r_trk = hw + clr
+            r_via = via_r + clr
+            pad_layers = (0, 1) if "*.Cu" in lay else ((0,) if "F.Cu" in lay else (1,))
+            gx1 = max(0, int(math.floor((x1 - r_via - ox) / step)))
+            gx2 = min(gw - 1, int(math.ceil((x2 + r_via - ox) / step)))
+            gy1 = max(0, int(math.floor((y1 - r_via - oy) / step)))
+            gy2 = min(gh - 1, int(math.ceil((y2 + r_via - oy) / step)))
+            for gx in range(gx1, gx2 + 1):
+                x = ox + gx * step
+                cx = max(x1, min(x, x2))
+                for gy in range(gy1, gy2 + 1):
+                    y = oy + gy * step
+                    cy = max(y1, min(y, y2))
+                    d2 = (x - cx) ** 2 + (y - cy) ** 2
+                    idx = gx * gh + gy
+                    if d2 < r_via * r_via:
+                        via_blk[idx] = 1
+                    if d2 < r_trk * r_trk:
+                        for pl in pad_layers:
+                            blk[pl][idx] = 1
+
+        # Foreign tracks
+        for s_net, slay, shw, sx1, sy1, sx2, sy2 in committed_segs:
+            if s_net == net:
+                continue
+            r_trk = hw + shw + clr
+            r_via = via_r + shw + clr
+            gx1 = max(0, int(math.floor((min(sx1, sx2) - r_via - ox) / step)))
+            gx2 = min(gw - 1, int(math.ceil((max(sx1, sx2) + r_via - ox) / step)))
+            gy1 = max(0, int(math.floor((min(sy1, sy2) - r_via - oy) / step)))
+            gy2 = min(gh - 1, int(math.ceil((max(sy1, sy2) + r_via - oy) / step)))
+            for gx in range(gx1, gx2 + 1):
+                x = ox + gx * step
+                for gy in range(gy1, gy2 + 1):
+                    y = oy + gy * step
+                    d2 = _pt_seg_dist2(x, y, sx1, sy1, sx2, sy2)
+                    idx = gx * gh + gy
+                    if d2 < r_via * r_via:
+                        via_blk[idx] = 1
+                    if d2 < r_trk * r_trk:
+                        blk[slay][idx] = 1
+
+        # Foreign vias
+        for v_net, vx, vy in committed_vias:
+            if v_net == net:
+                continue
+            r_trk = hw + via_r + clr
+            r_via = via_r + via_r + clr
+            gx1 = max(0, int(math.floor((vx - r_via - ox) / step)))
+            gx2 = min(gw - 1, int(math.ceil((vx + r_via - ox) / step)))
+            gy1 = max(0, int(math.floor((vy - r_via - oy) / step)))
+            gy2 = min(gh - 1, int(math.ceil((vy + r_via - oy) / step)))
+            for gx in range(gx1, gx2 + 1):
+                x = ox + gx * step
+                for gy in range(gy1, gy2 + 1):
+                    y = oy + gy * step
+                    d2 = (x - vx) ** 2 + (y - vy) ** 2
+                    idx = gx * gh + gy
+                    if d2 < r_via * r_via:
+                        via_blk[idx] = 1
+                    if d2 < r_trk * r_trk:
+                        blk[0][idx] = 1
+                        blk[1][idx] = 1
+
+        return blk, via_blk
+
+    def _pad_grid_anchor(blk: list[bytearray], px: float, py: float, lay: str, x1: float, y1: float, x2: float, y2: float) -> tuple[int, int, int]:
+        """Find best unobstructed (layer, gx, gy) inside or adjacent to pad."""
+        pref_l = 0
+        cands = []
+        gx0, gy0 = to_grid(px, py)
+        for rad in range(5):
+            for dx in range(-rad, rad + 1):
+                for dy in range(-rad, rad + 1):
+                    gx, gy = gx0 + dx, gy0 + dy
+                    if 2 <= gx < gw - 2 and 2 <= gy < gh - 2:
+                        x, y = to_mm(gx, gy)
+                        # Prefer cells inside the pad copper first
+                        inside = (x1 - 0.08 <= x <= x2 + 0.08) and (y1 - 0.08 <= y <= y2 + 0.08)
+                        for l in ((0, 1) if "*.Cu" in lay else (0,)):
+                            if blk[l][gx * gh + gy] == 0:
+                                score = (0 if inside else 10, abs(x - px) + abs(y - py), l)
+                                cands.append((score, l, gx, gy))
+            if cands:
+                cands.sort()
+                return cands[0][1], cands[0][2], cands[0][3]
+        return pref_l, gx0, gy0
+
+    def _astar_route_tree(
+        blk: list[bytearray],
+        via_blk: bytearray,
+        start: tuple[int, int, int],
+        targets: set[tuple[int, int, int]],
+    ) -> list[tuple[int, int, int]] | None:
+        """2-layer A* routing with preferred directions (F.Cu horizontal, B.Cu vertical) & via cost."""
+        if start in targets:
+            return [start]
+        t_list = list(targets)
+        def h(l: int, gx: int, gy: int) -> float:
+            # Fast admissible lower bound
+            best = 1e9
+            for tl, tx, ty in t_list:
+                d = abs(gx - tx) + abs(gy - ty) + (6.0 if tl != l else 0.0)
+                if d < best:
+                    best = d
+            return best
+
+        pq: list[tuple[float, float, int, int, int]] = []
+        g_score: dict[tuple[int, int, int], float] = {start: 0.0}
+        came_from: dict[tuple[int, int, int], tuple[int, int, int]] = {}
+        heapq.heappush(pq, (h(*start), 0.0, start[0], start[1], start[2]))
+
+        dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        expansions = 0
+        max_exp = 160000
+
+        while pq and expansions < max_exp:
+            _f, g, l, gx, gy = heapq.heappop(pq)
+            cur = (l, gx, gy)
+            if cur in targets:
+                path = [cur]
+                while cur in came_from:
+                    cur = came_from[cur]
+                    path.append(cur)
+                path.reverse()
+                return path
+            if g > g_score.get(cur, 1e12) + 1e-6:
+                continue
+            expansions += 1
+
+            # Same-layer orthogonal neighbors
+            for dx, dy in dirs:
+                nx, ny = gx + dx, gy + dy
+                if not (2 <= nx < gw - 2 and 2 <= ny < gh - 2):
+                    continue
+                if blk[l][nx * gh + ny] != 0:
+                    continue
+                # Gentle preferred-direction bias keeps layers naturally decoupled
+                step_cost = 1.0 if ((l == 0 and dy == 0) or (l == 1 and dx == 0)) else 1.35
+                nxt = (l, nx, ny)
+                ng = g + step_cost
+                if ng < g_score.get(nxt, 1e12):
+                    g_score[nxt] = ng
+                    came_from[nxt] = cur
+                    heapq.heappush(pq, (ng + h(l, nx, ny), ng, l, nx, ny))
+
+            # Layer transition (via)
+            nl = 1 - l
+            idx = gx * gh + gy
+            if via_blk[idx] == 0 and blk[nl][idx] == 0:
+                nxt = (nl, gx, gy)
+                ng = g + 10.0
+                if ng < g_score.get(nxt, 1e12):
+                    g_score[nxt] = ng
+                    came_from[nxt] = cur
+                    heapq.heappush(pq, (ng + h(nl, gx, gy), ng, nl, gx, gy))
+
+        return None
+
+    # Sort nets shortest bounding span first; run up to 6 rip-up-and-reroute attempts keeping best solution
+    def _net_span(net: str) -> tuple[float, int]:
+        pts = by_net[net]
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return ((max(xs) - min(xs)) + (max(ys) - min(ys)), len(pts))
+
+    net_order = [n for n in sorted(by_net.keys(), key=_net_span) if len(by_net[n]) >= 2]
+    best_segs: list[tuple[str, int, float, float, float, float, float]] = []
+    best_vias: list[tuple[str, float, float]] = []
+    best_failed_cnt = 10**9
+
+    for attempt in range(6):
+        committed_segs.clear()
+        committed_segs.extend(pre_fanout_segs)
+        committed_vias.clear()
+        failed_nets: list[str] = []
+        failed_edges = 0
+
+        for net in net_order:
+            hw = 0.12 if net in power_nets else 0.105  # 0.24 mm power, 0.21 mm signal (escapes 0.50 mm pitch cleanly)
+            pts = list(by_net[net])
+            blk, via_blk = _paint_blocked(net, hw)
+
+            # Determine snapped anchors for all pads of this net (starting from pre-fanned tips if present)
+            anchors = []
+            for px, py, lay, x1, y1, x2, y2 in pts:
+                tip = pre_fanout_tips.get((net, px, py))
+                if tip:
+                    tx, ty = tip
+                    al, ax, ay = 0, *to_grid(tx, ty)
+                    anchors.append((tx, ty, '"F.Cu"', al, ax, ay))
+                else:
+                    al, ax, ay = _pad_grid_anchor(blk, px, py, lay, x1, y1, x2, y2)
+                    anchors.append((px, py, lay, al, ax, ay))
+
+            # Start MST growth from anchor[0]
+            tree_nodes: set[tuple[int, int, int]] = set()
+            for al, ax, ay in [(anchors[0][3], anchors[0][4], anchors[0][5])]:
+                tree_nodes.add((al, ax, ay))
+                if "*.Cu" in anchors[0][2]:
+                    tree_nodes.add((1 - al, ax, ay))
+
+            # Emit exact pad-to-grid snap stub whenever grid center differs at all
+            ax0_mm, ay0_mm = to_mm(anchors[0][4], anchors[0][5])
+            if math.hypot(ax0_mm - anchors[0][0], ay0_mm - anchors[0][1]) > 0.002:
+                committed_segs.append((net, anchors[0][3], hw, anchors[0][0], anchors[0][1], ax0_mm, ay0_mm))
+
+            net_ok = True
+            remaining = anchors[1:]
+            # Connect closest unconnected pad to growing tree each step (continue even if 1 pad fails)
+            while remaining:
+                remaining.sort(key=lambda a: min(abs(a[4] - tx) + abs(a[5] - ty) for _tl, tx, ty in tree_nodes))
+                tgt = remaining.pop(0)
+                px, py, lay, sl, sx, sy = tgt
+                path = _astar_route_tree(blk, via_blk, (sl, sx, sy), tree_nodes)
+                if path is None:
+                    net_ok = False
+                    failed_edges += 1
+                    continue
+
+                # Snap stub at pad center -> start of path
+                sx_mm, sy_mm = to_mm(sx, sy)
+                if math.hypot(sx_mm - px, sy_mm - py) > 0.002:
+                    committed_segs.append((net, sl, hw, px, py, sx_mm, sy_mm))
+
+                # Compress collinear runs into clean KiCad segments + vias
+                i = 0
+                while i < len(path) - 1:
+                    l_cur, x_start, y_start = path[i]
+                    l_nxt, x_nxt, y_nxt = path[i + 1]
+                    if l_nxt != l_cur:
+                        vx, vy = to_mm(x_start, y_start)
+                        if (net, vx, vy) not in committed_vias:
+                            committed_vias.append((net, vx, vy))
+                        i += 1
+                        continue
+                    dx, dy = x_nxt - x_start, y_nxt - y_start
+                    j = i + 1
+                    while j + 1 < len(path):
+                        nl, nx, ny = path[j + 1]
+                        if nl == l_cur and (nx - path[j][1]) == dx and (ny - path[j][2]) == dy:
+                            j += 1
+                        else:
+                            break
+                    p1x, p1y = to_mm(x_start, y_start)
+                    p2x, p2y = to_mm(path[j][1], path[j][2])
+                    committed_segs.append((net, l_cur, hw, p1x, p1y, p2x, p2y))
+                    i = j
+
+                for node in path:
+                    tree_nodes.add(node)
+                if "*.Cu" in lay:
+                    tree_nodes.add((1 - sl, sx, sy))
+
+            if not net_ok:
+                failed_nets.append(net)
+
+        if failed_edges < best_failed_cnt:
+            best_failed_cnt = failed_edges
+            best_segs = list(committed_segs)
+            best_vias = list(committed_vias)
+        if not failed_nets:
+            break
+        # Keep previously failed nets prioritized while keeping order diverse
+        net_order = failed_nets + [n for n in net_order if n not in failed_nets]
+
+    committed_segs = best_segs
+    committed_vias = best_vias
+
+    # Ground stitching vias for SMD AGND/DGND pads (strictly verified obstacle-free!)
+    def _is_clear_for_via(net: str, vx: float, vy: float) -> bool:
+        if vx < 101.0 or vx > 184.0 or vy < 101.0 or vy > 159.0:
+            return False
+        if in_antenna_keepout(vx, vy) or in_mounting_hole(vx, vy, 0.85):
+            return False
+        # Must sit inside its respective B.Cu ground zone!
+        if net == "AGND":
+            if not (102.5 <= vx <= 154.5 and 116.5 <= vy <= 142.5):
+                return False
+        else:  # DGND zones
+            in_dgnd = (
+                (102.5 <= vx <= 162.5 and 102.5 <= vy <= 115.0)
+                or (102.5 <= vx <= 182.5 and 144.0 <= vy <= 157.5)
+                or (156.0 <= vx <= 182.5 and 116.5 <= vy <= 157.5)
+            )
+            if not in_dgnd:
+                return False
+        for p_net, _lay, x1, y1, x2, y2 in pad_rects:
+            if p_net == net:
+                continue
+            cx = max(x1, min(vx, x2))
+            cy = max(y1, min(vy, y2))
+            if math.hypot(vx - cx, vy - cy) < via_r + clr:
+                return False
+        for s_net, _slay, shw, sx1, sy1, sx2, sy2 in committed_segs:
+            if s_net == net:
+                continue
+            if math.sqrt(_pt_seg_dist2(vx, vy, sx1, sy1, sx2, sy2)) < via_r + shw + clr:
+                return False
+        for v_net, ovx, ovy in committed_vias:
+            if math.hypot(vx - ovx, vy - ovy) < via_r + via_r + clr:
+                return False
+        return True
+
+    def _seg_clear(net: str, hw: float, sx1: float, sy1: float, sx2: float, sy2: float) -> bool:
+        for k in range(7):
+            t = k / 6.0
+            px, py = sx1 + t * (sx2 - sx1), sy1 + t * (sy2 - sy1)
+            for p_net, lay, x1, y1, x2, y2 in pad_rects:
+                if p_net == net or ("*.Cu" not in lay and "F.Cu" not in lay):
+                    continue
+                cx = max(x1, min(px, x2))
+                cy = max(y1, min(py, y2))
+                if math.hypot(px - cx, py - cy) < hw + clr:
+                    return False
+            for s_net, slay, shw, ax1, ay1, ax2, ay2 in committed_segs:
+                if s_net == net or slay != 0:
+                    continue
+                if math.sqrt(_pt_seg_dist2(px, py, ax1, ay1, ax2, ay2)) < hw + shw + clr:
+                    return False
+        return True
+
     for x, y, net in all_pads:
-        if net in ("AGND", "DGND") and not in_antenna_keepout(x, y):
-            n_idx = NET_IDX[net]
-            vy = y - 1.1 if y > 105 else y + 1.1
-            tracks.append(
-                f'  (segment (start {x:.2f} {y:.2f}) (end {x:.2f} {vy:.2f}) (width 0.35) (layer "F.Cu") (net {n_idx}) (uuid "{_uid()}"))'
-            )
-            vias.append(
-                f'  (via (at {x:.2f} {vy:.2f}) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net {n_idx}) (uuid "{_uid()}"))'
-            )
+        if net not in ("AGND", "DGND"):
+            continue
+        pinfo = pad_info_map.get((net, round(x, 2), round(y, 2)))
+        if pinfo and "*.Cu" in pinfo[0]:
+            continue  # THT ground pads already connect directly through to B.Cu zone!
+        for dx, dy in [
+            (0.0, -1.25), (0.0, 1.25), (-1.25, 0.0), (1.25, 0.0),
+            (0.0, -2.0), (0.0, 2.0), (-2.0, 0.0), (2.0, 0.0),
+            (1.25, -1.25), (-1.25, -1.25), (1.25, 1.25), (-1.25, 1.25),
+        ]:
+            vx, vy = round(x + dx, 2), round(y + dy, 2)
+            if _is_clear_for_via(net, vx, vy) and _seg_clear(net, 0.125, x, y, vx, vy):
+                committed_segs.append((net, 0, 0.125, x, y, vx, vy))
+                committed_vias.append((net, vx, vy))
+                break
 
+    # Split collinear segments at interior T-junctions (same-net endpoints, vias, or pad centers)
+    # so topology is graph-exact for every DRC/netlist checker as well as KiCad pcbnew.
+    pts_by_nl: dict[tuple[str, int], list[tuple[float, float]]] = {}
+    for s_net, s_lay, _shw, sx1, sy1, sx2, sy2 in committed_segs:
+        pts_by_nl.setdefault((s_net, s_lay), []).extend([(sx1, sy1), (sx2, sy2)])
+    for v_net, vx, vy in committed_vias:
+        pts_by_nl.setdefault((v_net, 0), []).append((vx, vy))
+        pts_by_nl.setdefault((v_net, 1), []).append((vx, vy))
+    for p_net, play, x1, y1, x2, y2 in pad_rects:
+        if not p_net:
+            continue
+        px, py = round(0.5 * (x1 + x2), 2), round(0.5 * (y1 + y2), 2)
+        if "F.Cu" in play or "*.Cu" in play:
+            pts_by_nl.setdefault((p_net, 0), []).append((px, py))
+        if "B.Cu" in play or "*.Cu" in play:
+            pts_by_nl.setdefault((p_net, 1), []).append((px, py))
+
+    split_segs: list[tuple[str, int, float, float, float, float, float]] = []
+    for s_net, s_lay, shw, sx1, sy1, sx2, sy2 in committed_segs:
+        dx, dy = sx2 - sx1, sy2 - sy1
+        l2 = dx * dx + dy * dy
+        if l2 < 1e-6:
+            split_segs.append((s_net, s_lay, shw, sx1, sy1, sx2, sy2))
+            continue
+        length = math.sqrt(l2)
+        cuts: list[tuple[float, float, float]] = []
+        for qx, qy in pts_by_nl.get((s_net, s_lay), ()):
+            t = ((qx - sx1) * dx + (qy - sy1) * dy) / l2
+            if 0.01 < t < 0.99:
+                px_proj, py_proj = sx1 + t * dx, sy1 + t * dy
+                if math.hypot(qx - px_proj, qy - py_proj) <= 0.03 and t * length > 0.02 and (1.0 - t) * length > 0.02:
+                    cuts.append((t, round(px_proj, 2), round(py_proj, 2)))
+        if not cuts:
+            split_segs.append((s_net, s_lay, shw, sx1, sy1, sx2, sy2))
+            continue
+        cuts.sort(key=lambda c: c[0])
+        prev_x, prev_y = sx1, sy1
+        for _t, cx, cy in cuts:
+            if math.hypot(cx - prev_x, cy - prev_y) > 0.02:
+                split_segs.append((s_net, s_lay, shw, prev_x, prev_y, cx, cy))
+                prev_x, prev_y = cx, cy
+        if math.hypot(sx2 - prev_x, sy2 - prev_y) > 0.02:
+            split_segs.append((s_net, s_lay, shw, prev_x, prev_y, sx2, sy2))
+
+    tracks: list[str] = []
+    vias: list[str] = []
+    for net, lay_idx, hw, sx1, sy1, sx2, sy2 in split_segs:
+        l_name = "F.Cu" if lay_idx == 0 else "B.Cu"
+        tracks.append(
+            f'  (segment (start {sx1:.2f} {sy1:.2f}) (end {sx2:.2f} {sy2:.2f}) (width {hw * 2:.2f}) (layer "{l_name}") (net {NET_IDX[net]}) (uuid "{_uid()}"))'
+        )
+    for net, vx, vy in committed_vias:
+        vias.append(
+            f'  (via (at {vx:.2f} {vy:.2f}) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net {NET_IDX[net]}) (uuid "{_uid()}"))'
+        )
     return tracks, vias
 
 
@@ -640,6 +1087,7 @@ def build_project(out_dir: Path) -> dict[str, str]:
 
     fp_blocks = []
     all_pads: list[tuple[float, float, str]] = []
+    all_pad_rects: list[tuple[str, str, float, float, float, float]] = []
     for idx, (hx, hy) in enumerate([(104.0, 104.0), (181.0, 104.0), (104.0, 156.0), (181.0, 156.0)], start=1):
         fp_blocks.append(
             f'  (footprint "MountingHole:MountingHole_3.2mm_M3" (layer "F.Cu")\n'
@@ -652,39 +1100,60 @@ def build_project(out_dir: Path) -> dict[str, str]:
         )
 
     for c in COMPONENTS:
-        pad_lines, courtyard, abs_pads = _gen_pads(c)
+        pad_lines, courtyard, abs_pads, p_rects = _gen_pads(c)
         all_pads.extend(abs_pads)
+        all_pad_rects.extend(p_rects)
         fp_blocks.append(
             f'  (footprint "{c.footprint}" (layer "F.Cu")\n'
             f'    (uuid "{_uid()}")\n'
             f'    (at {c.pcb_x} {c.pcb_y})\n'
-            f'    (property "Reference" "{c.ref}" (at 0 -2.4) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.75 0.75) (thickness 0.12))))\n'
-            f'    (property "Value" "{c.value}" (at 0 2.4) (layer "F.Fab") (uuid "{_uid()}") (effects (font (size 0.75 0.75) (thickness 0.12))))\n'
+            f'    (property "Reference" "{c.ref}" (at 0 -2.1) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.65 0.65) (thickness 0.12))))\n'
+            f'    (property "Value" "{c.value}" (at 0 2.1) (layer "F.Fab") (uuid "{_uid()}") (effects (font (size 0.65 0.65) (thickness 0.12))))\n'
             f'{chr(10).join(pad_lines)}\n'
             f'{courtyard}\n'
             f'  )'
         )
 
-    tracks, vias = _route_all_nets_mst(all_pads)
+    tracks, vias = _route_all_nets_mst(all_pads, all_pad_rects)
 
     zones_sexpr = f"""  (zone (net {NET_IDX['AGND']}) (net_name "AGND") (layer "B.Cu") (uuid "{_uid()}")
     (hatch edge 0.5)
+    (priority 0)
     (connect_pads (clearance 0.25))
+    (min_thickness 0.25)
     (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
-    (polygon (pts (xy 102 102) (xy 149 102) (xy 149 158) (xy 102 158)))
+    (polygon (pts (xy 102 116) (xy 155 116) (xy 155 143) (xy 102 143)))
   )
   (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
     (hatch edge 0.5)
+    (priority 0)
     (connect_pads (clearance 0.25))
+    (min_thickness 0.25)
     (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
-    (polygon (pts (xy 150 118) (xy 183 118) (xy 183 158) (xy 150 158)))
+    (polygon (pts (xy 102 102) (xy 163 102) (xy 163 115.5) (xy 102 115.5)))
+  )
+  (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
+    (hatch edge 0.5)
+    (priority 0)
+    (connect_pads (clearance 0.25))
+    (min_thickness 0.25)
+    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
+    (polygon (pts (xy 102 143.5) (xy 155.5 143.5) (xy 155.5 158) (xy 102 158)))
+  )
+  (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
+    (hatch edge 0.5)
+    (priority 0)
+    (connect_pads (clearance 0.25))
+    (min_thickness 0.25)
+    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
+    (polygon (pts (xy 155.8 118) (xy 183 118) (xy 183 158) (xy 155.8 158)))
   )"""
 
     pcb_text = (
         f'(kicad_pcb\n'
         f'  (version 20240108)\n'
         f'  (generator "build_glucometer_kicad.py")\n'
-        f'  (generator_version "3.3")\n'
+        f'  (generator_version "3.4")\n'
         f'  (general (thickness 1.6) (legacy_teardrops no))\n'
         f'  (paper "A4")\n'
         f'  (layers\n'
@@ -706,9 +1175,9 @@ def build_project(out_dir: Path) -> dict[str, str]:
         f'{net_defs}\n'
         f'  (gr_rect (start 100 100) (end 185 160) (stroke (width 0.15) (type default)) (fill none) (layer "Edge.Cuts") (uuid "{_uid()}"))'
         f'\n  (gr_rect (start 164 102) (end 182 117) (stroke (width 0.15) (type dash)) (fill none) (layer "F.SilkS") (uuid "{_uid()}"))'
-        f'\n  (gr_text "RF ANTENNA KEEPOUT" (at 173 105) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.9 0.9) (thickness 0.15))))'
-        f'\n  (gr_text "ANALOG ZONE (AVDD/AGND)" (at 125 102.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 1.1 1.1) (thickness 0.18))))'
-        f'\n  (gr_text "DIGITAL / EDGE-AI (ESP32-S3)" (at 167 158.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 1.0 1.0) (thickness 0.16))))'
+        f'\n  (gr_text "RF ANTENNA KEEPOUT" (at 172 114.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.8 0.8) (thickness 0.14))))'
+        f'\n  (gr_text "ANALOG ZONE" (at 114 101.8) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.85 0.85) (thickness 0.15))))'
+        f'\n  (gr_text "DIGITAL / EDGE-AI V3.4" (at 155 151.5) (layer "F.SilkS") (uuid "{_uid()}") (effects (font (size 0.8 0.8) (thickness 0.14))))'
         f'\n{chr(10).join(fp_blocks)}\n'
         f'{chr(10).join(tracks)}\n'
         f'{chr(10).join(vias)}\n'

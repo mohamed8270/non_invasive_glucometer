@@ -719,7 +719,7 @@ def validate_kicad_pcb_py(pcb_path: str) -> dict[str, Any]:
                 overlaps.append({"ref_a": r1, "ref_b": r2, "overlap_x_mm": round(ix, 2), "overlap_y_mm": round(iy, 2)})
                 errors.append(f"Courtyard overlap between {r1} and {r2} ({ix:.2f} x {iy:.2f} mm).")
 
-    # 3. RF Antenna Keep-Out (164.0..182.0, 102.0..117.0)
+    # 3. RF Antenna Keep-Out & Extract Copper Pads/Segments/Vias
     ko_x1, ko_y1, ko_x2, ko_y2 = 164.0, 102.0, 182.0, 117.0
 
     def _in_ko(px: float, py: float) -> bool:
@@ -732,30 +732,160 @@ def validate_kicad_pcb_py(pcb_path: str) -> dict[str, Any]:
                 return True
         return False
 
+    # Collect pad copper boxes for clearance checking: (nid, ref.pad, layer_mask, x1, y1, x2, y2)
+    pad_boxes: list[tuple[int, str, str, float, float, float, float]] = []
+    for fb in _extract_sexpr_blocks(text, "footprint"):
+        rm = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', fb)
+        ref = rm.group(1) if rm else "?"
+        am = re.search(r"\n\s*\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fb) or re.search(
+            r"\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+([-\d.]+))?\)", fb
+        )
+        fx = float(am.group(1)) if am else 0.0
+        fy = float(am.group(2)) if am else 0.0
+        frot = float(am.group(3)) if (am and am.group(3)) else 0.0
+        for pb in _extract_sexpr_blocks(fb, "pad"):
+            pm_num = re.match(r'\(pad\s+"([^"]*)"', pb)
+            pnum = pm_num.group(1) if pm_num else "?"
+            pam = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)", pb)
+            psm = re.search(r"\(size\s+([-\d.]+)\s+([-\d.]+)", pb)
+            plm = re.search(r"\(layers\s+([^)]+)\)", pb)
+            pnm = re.search(r'\(net\s+(\d+)\s+"([^"]*)"\)', pb)
+            nid = int(pnm.group(1)) if pnm else 0
+            if pam and psm:
+                ax, ay = _rot_pt(float(pam.group(1)), float(pam.group(2)), fx, fy, frot)
+                pw, ph = float(psm.group(1)) * 0.5, float(psm.group(2)) * 0.5
+                if abs(frot) in (90.0, 270.0):
+                    pw, ph = ph, pw
+                lay_str = plm.group(1) if plm else "F.Cu"
+                pad_boxes.append((nid, f"{ref}.{pnum}", lay_str, ax - pw, ay - ph, ax + pw, ay + ph))
+
     keepout_violations: list[str] = []
     net_segments: dict[int, list[tuple[float, float, float, float]]] = {}
+    all_segs: list[tuple[int, str, float, float, float, float, float]] = []
     for sb in _extract_sexpr_blocks(text, "segment"):
         m = re.search(
-            r"\(start\s+([-\d.]+)\s+([-\d.]+)\).*?\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(net\s+(\d+)\)",
+            r'\(start\s+([-\d.]+)\s+([-\d.]+)\).*?\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(width\s+([-\d.]+)\).*?\(layer\s+"([^"]+)"\).*?\(net\s+(\d+)\)',
             sb,
             re.DOTALL,
         )
         if not m:
             continue
-        sx1, sy1, sx2, sy2, nid = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)), int(m.group(5))
+        sx1, sy1, sx2, sy2 = float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))
+        sw, slay, nid = float(m.group(5)), m.group(6), int(m.group(7))
         net_segments.setdefault(nid, []).append((sx1, sy1, sx2, sy2))
+        all_segs.append((nid, slay, sw, sx1, sy1, sx2, sy2))
         if _seg_hits_ko(sx1, sy1, sx2, sy2):
             keepout_violations.append(f"Track net {net_names.get(nid, nid)} ({sx1:.1f},{sy1:.1f})->({sx2:.1f},{sy2:.1f}) enters RF keep-out")
 
     net_vias: dict[int, list[tuple[float, float]]] = {}
+    all_vias: list[tuple[int, float, float, float]] = []
     for vb in _extract_sexpr_blocks(text, "via"):
-        vm = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)\).*?\(net\s+(\d+)\)", vb, re.DOTALL)
+        vm = re.search(r"\(at\s+([-\d.]+)\s+([-\d.]+)\).*?\(size\s+([-\d.]+)\).*?\(net\s+(\d+)\)", vb, re.DOTALL)
         if not vm:
             continue
-        vx, vy, nid = float(vm.group(1)), float(vm.group(2)), int(vm.group(3))
+        vx, vy, vsize, nid = float(vm.group(1)), float(vm.group(2)), float(vm.group(3)), int(vm.group(4))
         net_vias.setdefault(nid, []).append((vx, vy))
+        all_vias.append((nid, vx, vy, vsize))
         if _in_ko(vx, vy):
             keepout_violations.append(f"Via net {net_names.get(nid, nid)} at ({vx:.1f},{vy:.1f}) inside RF keep-out")
+
+    # Geometry distance helpers for copper clearance checking
+    def _pt_seg_dist2(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        if l2 < 1e-12:
+            return (px - x1) ** 2 + (py - y1) ** 2
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+        qx, qy = x1 + t * dx, y1 + t * dy
+        return (px - qx) ** 2 + (py - qy) ** 2
+
+    def _seg_seg_dist(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+        ax1, ay1, ax2, ay2 = a
+        bx1, by1, bx2, by2 = b
+        def _ccw(p1, p2, p3):
+            return (p3[1] - p1[1]) * (p2[0] - p1[0]) > (p2[1] - p1[1]) * (p3[0] - p1[0])
+        if _ccw((ax1, ay1), (bx1, by1), (bx2, by2)) != _ccw((ax2, ay2), (bx1, by1), (bx2, by2)) and _ccw((ax1, ay1), (ax2, ay2), (bx1, by1)) != _ccw((ax1, ay1), (ax2, ay2), (bx2, by2)):
+            return 0.0
+        d2 = min(
+            _pt_seg_dist2(ax1, ay1, bx1, by1, bx2, by2),
+            _pt_seg_dist2(ax2, ay2, bx1, by1, bx2, by2),
+            _pt_seg_dist2(bx1, by1, ax1, ay1, ax2, ay2),
+            _pt_seg_dist2(bx2, by2, ax1, ay1, ax2, ay2),
+        )
+        return math.sqrt(d2)
+
+    def _seg_rect_dist(sx1: float, sy1: float, sx2: float, sy2: float, rx1: float, ry1: float, rx2: float, ry2: float) -> float:
+        # Check if segment intersects box or distance to 4 corners/edges
+        min_d2 = float("inf")
+        steps = max(4, int(math.hypot(sx2 - sx1, sy2 - sy1) / 0.1) + 1)
+        for k in range(steps + 1):
+            t = k / steps
+            px, py = sx1 + t * (sx2 - sx1), sy1 + t * (sy2 - sy1)
+            cx = max(rx1, min(px, rx2))
+            cy = max(ry1, min(py, ry2))
+            d2 = (px - cx) ** 2 + (py - cy) ** 2
+            if d2 < min_d2:
+                min_d2 = d2
+                if min_d2 == 0.0:
+                    return 0.0
+        return math.sqrt(min_d2)
+
+    min_clr = 0.16  # 0.16 mm copper-edge clearance floor (targets 0.20 mm rule)
+    copper_clearance_errors: list[str] = []
+
+    for i in range(len(all_segs)):
+        n1, l1, w1, ax1, ay1, ax2, ay2 = all_segs[i]
+        for j in range(i + 1, len(all_segs)):
+            n2, l2, w2, bx1, by1, bx2, by2 = all_segs[j]
+            if n1 == n2 or l1 != l2:
+                continue
+            req = 0.5 * (w1 + w2) + min_clr
+            if max(ax1, ax2) + req < min(bx1, bx2) or max(bx1, bx2) + req < min(ax1, ax2):
+                continue
+            if max(ay1, ay2) + req < min(by1, by2) or max(by1, by2) + req < min(ay1, ay2):
+                continue
+            d = _seg_seg_dist((ax1, ay1, ax2, ay2), (bx1, by1, bx2, by2))
+            gap = d - 0.5 * (w1 + w2)
+            if gap < min_clr:
+                copper_clearance_errors.append(
+                    f"Track clearance ({gap:.2f} mm) between {net_names.get(n1, n1)} & {net_names.get(n2, n2)} on {l1}"
+                )
+
+    for n_seg, slay, sw, sx1, sy1, sx2, sy2 in all_segs:
+        half_w = 0.5 * sw
+        for n_pad, plbl, play, rx1, ry1, rx2, ry2 in pad_boxes:
+            if n_pad == n_seg or n_pad == 0:
+                continue
+            if ("*.Cu" not in play) and (slay not in play):
+                continue
+            req = half_w + min_clr
+            if max(sx1, sx2) + req < rx1 or min(sx1, sx2) - req > rx2:
+                continue
+            if max(sy1, sy2) + req < ry1 or min(sy1, sy2) - req > ry2:
+                continue
+            d = _seg_rect_dist(sx1, sy1, sx2, sy2, rx1, ry1, rx2, ry2) - half_w
+            if d < min_clr:
+                copper_clearance_errors.append(
+                    f"Track-to-pad clearance ({d:.2f} mm): net {net_names.get(n_seg, n_seg)} too close to {plbl} ({net_names.get(n_pad, n_pad)}) on {slay}"
+                )
+
+    for n_via, vx, vy, vsize in all_vias:
+        vr = 0.5 * vsize
+        for n_pad, plbl, _play, rx1, ry1, rx2, ry2 in pad_boxes:
+            if n_pad == n_via or n_pad == 0:
+                continue
+            cx = max(rx1, min(vx, rx2))
+            cy = max(ry1, min(vy, ry2))
+            d = math.hypot(vx - cx, vy - cy) - vr
+            if d < min_clr:
+                copper_clearance_errors.append(
+                    f"Via-to-pad clearance ({d:.2f} mm): net {net_names.get(n_via, n_via)} via at ({vx:.1f},{vy:.1f}) too close to {plbl}"
+                )
+
+    for ce in copper_clearance_errors[:30]:
+        errors.append(ce)
+    if len(copper_clearance_errors) > 30:
+        errors.append(f"... and {len(copper_clearance_errors) - 30} more copper clearance errors.")
 
     zone_nets: set[str] = set()
     for zb in _extract_sexpr_blocks(text, "zone"):
@@ -843,6 +973,8 @@ def validate_kicad_pcb_py(pcb_path: str) -> dict[str, Any]:
         "keepout_violations": keepout_violations,
         "unrouted_nets": unrouted_nets,
         "disconnected_nets": disconnected_nets,
+        "copper_clearance_error_count": len(copper_clearance_errors),
+        "copper_clearance_errors": copper_clearance_errors[:30],
         "error_count": len(errors),
         "errors": errors,
         "warnings": warnings,

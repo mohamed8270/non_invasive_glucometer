@@ -210,9 +210,9 @@ def build_enclosure_stls() -> dict[str, object]:
     # OLED Display Window (above J2 @ bx=170, by=145 -> screen sits bx=155..182, by=129..147)
     ol_x1, ol_y2 = _b2c(156.0, 130.0)
     ol_x2, ol_y1 = _b2c(182.0, 147.0)
-    # B1, B2, B3 tactile buttons (bx=159.0, 166.5, 174.0, by=155.0 -> 4.6x4.6 mm plunger holes)
+    # B1, B2, B3 tactile buttons (bx=152.0, 162.0, 172.0, by=155.0 -> 4.6x4.6 mm plunger holes)
     btn_holes = []
-    for bx in (159.0, 166.5, 174.0):
+    for bx in (152.0, 162.0, 172.0):
         cx_b, cy_b = _b2c(bx, 155.0)
         btn_holes.append((cx_b - 2.3, cy_b - 2.3, cx_b + 2.3, cy_b + 2.3))
     # Buzzer acoustic vent (BZ1 @ bx=156.5, by=104.5 -> 2 slotted openings)
