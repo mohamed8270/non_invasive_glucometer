@@ -311,7 +311,7 @@ COMPONENTS: list[Comp] = [
     Comp("B3", "BTN_Mode", "Switch:SW_Push", "Button_Switch_THT:SW_PUSH_6mm", "SW_4",
          342.9, 162.56, 172.0, 155.0, ("BTN_MODE", "BTN_MODE", "DGND", "DGND"), "Toggle Edge-AI vs Raw Logger mode"),
     Comp("Q_BZ", "2N2222A", "Transistor_BJT:2N2222", "Package_TO_SOT_THT:TO-92_Inline", "TO92",
-         350.52, 116.84, 156.5, 114.0, ("BUZZ_SINK", "QBZ_BASE", "DGND"), "Buzzer low-side transistor switch"),
+         350.52, 116.84, 156.5, 113.0, ("BUZZ_SINK", "QBZ_BASE", "DGND"), "Buzzer low-side transistor switch"),
     Comp("R_BZ", "1k", "Device:R", "Resistor_SMD:R_0805_2012Metric", "0805",
          340.36, 116.84, 156.5, 118.0, ("BUZZ_CTRL", "QBZ_BASE"), "Buzzer transistor base resistor"),
     Comp("D_BZ", "1N4148", "Device:D", "Diode_SMD:D_SOD-123", "SMA",
@@ -516,6 +516,7 @@ def _route_all_nets_mst(
     # Pre-build U7 (MSOP-10 @ 154.5, 128.0) and J1 (USBC @ 112.5, 156.5) STAGGERED wide-pitch fanout stubs
     # so 0.50 mm pitch pins fan out to >= 1.00 mm tip spacing where vias and cross-traces clear cleanly!
     pre_fanout_segs: list[tuple[str, int, float, float, float, float, float]] = []
+    pre_fanout_vias: list[tuple[str, float, float]] = []
     pre_fanout_tips: dict[tuple[str, float, float], tuple[float, float]] = {}
     u7_top_spread = {153.50: (152.25, 123.50), 154.00: (153.50, 123.00), 154.50: (154.50, 122.50), 155.00: (155.50, 123.00), 155.50: (156.75, 123.50)}
     u7_bot_spread = {153.50: (152.25, 132.50), 154.00: (153.50, 133.00), 154.50: (154.50, 133.50), 155.00: (155.50, 133.00), 155.50: (156.75, 132.50)}
@@ -539,6 +540,8 @@ def _route_all_nets_mst(
             pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
             pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
             pre_fanout_tips[(net, px, py)] = (tx, ty)
+            if net in ("AGND", "DGND"):
+                pre_fanout_vias.append((net, tx, ty))
         elif 109.0 <= px <= 116.0 and abs(py - 154.30) < 0.15:
             if net in ("AGND", "DGND"):
                 # Bond J1 end DGND pins (109.75 & 115.25) straight down/out to THT shield tabs S1/S2
@@ -555,6 +558,9 @@ def _route_all_nets_mst(
                 pre_fanout_segs.append((net, 0, hw, px, py, round(px * 4) * 0.25, mid_y))
                 pre_fanout_segs.append((net, 0, hw, round(px * 4) * 0.25, mid_y, tx, ty))
                 pre_fanout_tips[(net, px, py)] = (tx, ty)
+
+    pre_fanout_segs.append(("AGND", 0, 0.125, 154.45, 120.80, 154.50, 119.50))
+    pre_fanout_vias.append(("AGND", 154.50, 119.50))
 
     def _paint_blocked(net: str, hw: float) -> tuple[list[bytearray], bytearray]:
         blk = [bytearray(static_blk), bytearray(static_blk)]
@@ -702,8 +708,8 @@ def _route_all_nets_mst(
                     continue
                 if blk[l][nx * gh + ny] != 0:
                     continue
-                # Gentle preferred-direction bias keeps layers naturally decoupled
-                step_cost = 1.0 if ((l == 0 and dy == 0) or (l == 1 and dx == 0)) else 1.35
+                # Strong F.Cu preference keeps B.Cu ground pours largely unbroken
+                step_cost = 1.0 if (l == 0 and dy == 0) else (1.35 if l == 0 else (2.4 if dx == 0 else 2.8))
                 nxt = (l, nx, ny)
                 ng = g + step_cost
                 if ng < g_score.get(nxt, 1e12):
@@ -716,7 +722,7 @@ def _route_all_nets_mst(
             idx = gx * gh + gy
             if via_blk[idx] == 0 and blk[nl][idx] == 0:
                 nxt = (nl, gx, gy)
-                ng = g + 10.0
+                ng = g + 16.0
                 if ng < g_score.get(nxt, 1e12):
                     g_score[nxt] = ng
                     came_from[nxt] = cur
@@ -740,6 +746,7 @@ def _route_all_nets_mst(
         committed_segs.clear()
         committed_segs.extend(pre_fanout_segs)
         committed_vias.clear()
+        committed_vias.extend(pre_fanout_vias)
         failed_nets: list[str] = []
         failed_edges = 0
 
@@ -923,9 +930,12 @@ def _route_all_nets_mst(
         return True
 
     stitched_pads: set[tuple[str, float, float]] = set()
-    # J1 end DGND pins pre-bonded straight to THT shield tabs S1/S2
+    # J1 end DGND pins pre-bonded straight to THT shield tabs S1/S2; U7.1/U7.3 & C_DEC4.2 AGND pins pre-stitched
     stitched_pads.add(("DGND", 109.75, 154.30))
     stitched_pads.add(("DGND", 115.25, 154.30))
+    stitched_pads.add(("AGND", 153.50, 130.20))
+    stitched_pads.add(("AGND", 154.50, 130.20))
+    stitched_pads.add(("AGND", 154.45, 120.80))
     for x, y, net in all_pads:
         if net not in ("AGND", "DGND"):
             continue
@@ -945,7 +955,8 @@ def _route_all_nets_mst(
                     cand_offsets.append((d, dx, dy))
         cand_offsets.sort()
         for _d, dx, dy in cand_offsets:
-            vx, vy = round(ax_g + dx, 2), round(ay_g + dy, 2)
+            vx = round(round((ax_g + dx) * 4) * 0.25, 2)
+            vy = round(round((ay_g + dy) * 4) * 0.25, 2)
             if _is_clear_for_via(net, vx, vy) and _seg_clear(net, 0.125, ax_g, ay_g, vx, vy):
                 committed_segs.append((net, 0, 0.125, ax_g, ay_g, vx, vy))
                 committed_vias.append((net, vx, vy))
@@ -994,24 +1005,30 @@ def _route_all_nets_mst(
             sl, sx, sy = _pad_grid_anchor(blk, rx, ry, lay, x1, y1, x2, y2)
             ax_fb, ay_fb = x, y
         targets: set[tuple[int, int, int]] = set()
+        target_exact: dict[tuple[int, int, int], tuple[float, float]] = {}
         for v_net, vx, vy in committed_vias:
             if v_net == net:
                 vgx, vgy = to_grid(vx, vy)
                 if blk[0][vgx * gh + vgy] == 0:
                     targets.add((0, vgx, vgy))
+                    target_exact[(0, vgx, vgy)] = (vx, vy)
                 if blk[1][vgx * gh + vgy] == 0:
                     targets.add((1, vgx, vgy))
+                    target_exact[(1, vgx, vgy)] = (vx, vy)
         for sn, srx, sry in stitched_pads:
             if sn == net:
                 sgx, sgy = to_grid(srx, sry)
                 if blk[0][sgx * gh + sgy] == 0:
                     targets.add((0, sgx, sgy))
+                    target_exact.setdefault((0, sgx, sgy), (srx, sry))
         for p_net, play, px1, py1, px2, py2 in pad_rects:
             if p_net == net and "*.Cu" in play:
-                tgx, tgy = to_grid(0.5 * (px1 + px2), 0.5 * (py1 + py2))
+                pcx, pcy = round(0.5 * (px1 + px2), 2), round(0.5 * (py1 + py2), 2)
+                tgx, tgy = to_grid(pcx, pcy)
                 for l in (0, 1):
                     if blk[l][tgx * gh + tgy] == 0:
                         targets.add((l, tgx, tgy))
+                        target_exact.setdefault((l, tgx, tgy), (pcx, pcy))
         if not targets:
             continue
         path = _astar_route_tree(blk, via_blk, (sl, sx, sy), targets)
@@ -1019,6 +1036,12 @@ def _route_all_nets_mst(
             sx_mm, sy_mm = to_mm(sx, sy)
             if math.hypot(sx_mm - ax_fb, sy_mm - ay_fb) > 0.002:
                 committed_segs.append((net, sl, hw_g, ax_fb, ay_fb, sx_mm, sy_mm))
+            el, egx, egy = path[-1]
+            ex_end = target_exact.get((el, egx, egy))
+            if ex_end:
+                ex_mm, ey_mm = to_mm(egx, egy)
+                if math.hypot(ex_end[0] - ex_mm, ex_end[1] - ey_mm) > 0.002:
+                    committed_segs.append((net, el, hw_g, ex_mm, ey_mm, ex_end[0], ex_end[1]))
             i = 0
             while i < len(path) - 1:
                 l_cur, x_start, y_start = path[i]
@@ -1042,6 +1065,188 @@ def _route_all_nets_mst(
                 committed_segs.append((net, l_cur, hw_g, p1x, p1y, p2x, p2y))
                 i = j
             stitched_pads.add((net, rx, ry))
+
+    # Flood-fill check each B.Cu split ground zone (AGND & DGND): if any B.Cu signal track
+    # splits a zone into disconnected sub-islands, automatically add F.Cu bridge straps + vias.
+    for z_net, z_poly in (("AGND", agnd_poly), ("DGND", dgnd_poly)):
+        z_blk = bytearray(static_blk)
+        zone_clr = 0.27
+        for p_net, lay, x1, y1, x2, y2 in pad_rects:
+            if p_net == z_net:
+                continue
+            if "*.Cu" not in lay and "B.Cu" not in lay:
+                continue
+            gx1 = max(0, int(math.floor((x1 - zone_clr - ox) / step)))
+            gx2 = min(gw - 1, int(math.ceil((x2 + zone_clr - ox) / step)))
+            gy1 = max(0, int(math.floor((y1 - zone_clr - oy) / step)))
+            gy2 = min(gh - 1, int(math.ceil((y2 + zone_clr - oy) / step)))
+            for gx in range(gx1, gx2 + 1):
+                x = ox + gx * step
+                cx = max(x1, min(x, x2))
+                for gy in range(gy1, gy2 + 1):
+                    y = oy + gy * step
+                    cy = max(y1, min(y, y2))
+                    if (x - cx) ** 2 + (y - cy) ** 2 < zone_clr * zone_clr:
+                        z_blk[gx * gh + gy] = 1
+        for s_net, slay, shw, sx1, sy1, sx2, sy2 in committed_segs:
+            if s_net == z_net or slay != 1:
+                continue
+            r = shw + zone_clr
+            gx1 = max(0, int(math.floor((min(sx1, sx2) - r - ox) / step)))
+            gx2 = min(gw - 1, int(math.ceil((max(sx1, sx2) + r - ox) / step)))
+            gy1 = max(0, int(math.floor((min(sy1, sy2) - r - oy) / step)))
+            gy2 = min(gh - 1, int(math.ceil((max(sy1, sy2) + r - oy) / step)))
+            for gx in range(gx1, gx2 + 1):
+                x = ox + gx * step
+                for gy in range(gy1, gy2 + 1):
+                    y = oy + gy * step
+                    if _pt_seg_dist2(x, y, sx1, sy1, sx2, sy2) < r * r:
+                        z_blk[gx * gh + gy] = 1
+        for v_net, vx, vy in committed_vias:
+            if v_net == z_net:
+                continue
+            r = via_r + zone_clr
+            gx1 = max(0, int(math.floor((vx - r - ox) / step)))
+            gx2 = min(gw - 1, int(math.ceil((vx + r - ox) / step)))
+            gy1 = max(0, int(math.floor((vy - r - oy) / step)))
+            gy2 = min(gh - 1, int(math.ceil((vy + r - oy) / step)))
+            for gx in range(gx1, gx2 + 1):
+                x = ox + gx * step
+                for gy in range(gy1, gy2 + 1):
+                    y = oy + gy * step
+                    if (x - vx) ** 2 + (y - vy) ** 2 < r * r:
+                        z_blk[gx * gh + gy] = 1
+
+        in_zone = bytearray(gw * gh)
+        for gx in range(3, gw - 3):
+            x = ox + gx * step
+            for gy in range(3, gh - 3):
+                idx = gx * gh + gy
+                if z_blk[idx]:
+                    continue
+                y = oy + gy * step
+                if _pt_in_poly_margin(x, y, z_poly, 0.20):
+                    in_zone[idx] = 1
+
+        comp_id = [-1] * (gw * gh)
+        comps: list[list[tuple[int, int]]] = []
+        for gx in range(3, gw - 3):
+            for gy in range(3, gh - 3):
+                s_idx = gx * gh + gy
+                if in_zone[s_idx] and comp_id[s_idx] == -1:
+                    cid = len(comps)
+                    comp: list[tuple[int, int]] = []
+                    q = [(gx, gy)]
+                    comp_id[s_idx] = cid
+                    while q:
+                        cgx, cgy = q.pop()
+                        comp.append((cgx, cgy))
+                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                            ngx, ngy = cgx + dx, cgy + dy
+                            if 3 <= ngx < gw - 3 and 3 <= ngy < gh - 3:
+                                n_idx = ngx * gh + ngy
+                                if in_zone[n_idx] and comp_id[n_idx] == -1:
+                                    comp_id[n_idx] = cid
+                                    q.append((ngx, ngy))
+                    comps.append(comp)
+
+        if len(comps) > 1:
+            comps.sort(key=len, reverse=True)
+            main_comp = comps[0]
+            # Anchor vias/THT pads in main_comp, then bridge any secondary island >= 8 cells or with a ground via
+            blk_z, via_blk_z = _paint_blocked(z_net, 0.125)
+            main_cid = comp_id[main_comp[0][0] * gh + main_comp[0][1]]
+            main_nodes: set[tuple[int, int, int]] = set()
+            main_exact: dict[tuple[int, int, int], tuple[float, float]] = {}
+            for v_net, vx, vy in committed_vias:
+                if v_net == z_net:
+                    vgx, vgy = to_grid(vx, vy)
+                    if comp_id[vgx * gh + vgy] == main_cid:
+                        for ll in (0, 1):
+                            if blk_z[ll][vgx * gh + vgy] == 0:
+                                main_nodes.add((ll, vgx, vgy))
+                                main_exact[(ll, vgx, vgy)] = (vx, vy)
+            if not main_nodes:
+                for cgx, cgy in main_comp[::4]:
+                    cvx, cvy = to_mm(cgx, cgy)
+                    if _is_clear_for_via(z_net, cvx, cvy) and blk_z[0][cgx * gh + cgy] == 0:
+                        main_nodes.add((0, cgx, cgy))
+                        if len(main_nodes) >= 12:
+                            break
+            for comp in comps[1:]:
+                has_via = any(
+                    comp_id[to_grid(vx, vy)[0] * gh + to_grid(vx, vy)[1]] == comp_id[comp[0][0] * gh + comp[0][1]]
+                    for vn, vx, vy in committed_vias if vn == z_net
+                )
+                if len(comp) < 8 and not has_via:
+                    continue
+                # Try existing via in this island first, else pick clearest cell inside island
+                start_pt: tuple[int, int, int] | None = None
+                for vn, vx, vy in committed_vias:
+                    if vn == z_net:
+                        vgx, vgy = to_grid(vx, vy)
+                        if comp_id[vgx * gh + vgy] == comp_id[comp[0][0] * gh + comp[0][1]] and blk_z[0][vgx * gh + vgy] == 0:
+                            start_pt = (0, vgx, vgy)
+                            break
+                pending_start_via: tuple[str, float, float] | None = None
+                if start_pt is None:
+                    best_c = None
+                    best_d = 1e12
+                    mx0, my0 = main_comp[len(main_comp) // 2]
+                    for cgx, cgy in comp:
+                        cvx, cvy = to_mm(cgx, cgy)
+                        if blk_z[0][cgx * gh + cgy] == 0 and _is_clear_for_via(z_net, cvx, cvy):
+                            d = abs(cgx - mx0) + abs(cgy - my0)
+                            if d < best_d:
+                                best_d = d
+                                best_c = (cgx, cgy)
+                    if best_c is None:
+                        continue
+                    vx_new, vy_new = to_mm(best_c[0], best_c[1])
+                    pending_start_via = (z_net, vx_new, vy_new)
+                    start_pt = (0, best_c[0], best_c[1])
+
+                # Route back to main_nodes; commit bridge vias only if path succeeds
+                if not main_nodes:
+                    continue
+                path = _astar_route_tree(blk_z, via_blk_z, start_pt, main_nodes)
+                if path:
+                    if pending_start_via and pending_start_via not in committed_vias:
+                        committed_vias.append(pending_start_via)
+                    end_l, end_gx, end_gy = path[-1]
+                    evx, evy = to_mm(end_gx, end_gy)
+                    ex_m = main_exact.get((end_l, end_gx, end_gy))
+                    if ex_m:
+                        if math.hypot(ex_m[0] - evx, ex_m[1] - evy) > 0.002:
+                            committed_segs.append((z_net, end_l, 0.125, evx, evy, ex_m[0], ex_m[1]))
+                    elif (z_net, evx, evy) not in committed_vias and _is_clear_for_via(z_net, evx, evy):
+                        committed_vias.append((z_net, evx, evy))
+                    i = 0
+                    while i < len(path) - 1:
+                        l_cur, x_start, y_start = path[i]
+                        l_nxt, x_nxt, y_nxt = path[i + 1]
+                        if l_nxt != l_cur:
+                            vx_p, vy_p = to_mm(x_start, y_start)
+                            if (z_net, vx_p, vy_p) not in committed_vias:
+                                committed_vias.append((z_net, vx_p, vy_p))
+                            i += 1
+                            continue
+                        dx, dy = x_nxt - x_start, y_nxt - y_start
+                        j = i + 1
+                        while j + 1 < len(path):
+                            nl, nx, ny = path[j + 1]
+                            if nl == l_cur and (nx - path[j][1]) == dx and (ny - path[j][2]) == dy:
+                                j += 1
+                            else:
+                                break
+                        p1x, p1y = to_mm(x_start, y_start)
+                        p2x, p2y = to_mm(path[j][1], path[j][2])
+                        committed_segs.append((z_net, l_cur, 0.125, p1x, p1y, p2x, p2y))
+                        i = j
+                    # Merge all path nodes & newly bridged island vias into main_nodes
+                    for n_p in path:
+                        main_nodes.add(n_p)
+                    blk_z, via_blk_z = _paint_blocked(z_net, 0.125)
 
     # Split collinear segments at interior T-junctions (same-net endpoints, vias, or pad centers)
     # so topology is graph-exact for every DRC/netlist checker as well as KiCad pcbnew.
@@ -1277,17 +1482,17 @@ def build_project(out_dir: Path) -> dict[str, str]:
     zones_sexpr = f"""  (zone (net {NET_IDX['AGND']}) (net_name "AGND") (layer "B.Cu") (uuid "{_uid()}")
     (hatch edge 0.5)
     (priority 0)
-    (connect_pads (clearance 0.25))
-    (min_thickness 0.25)
-    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
+    (connect_pads (clearance 0.22))
+    (min_thickness 0.20)
+    (fill yes (thermal_gap 0.25) (thermal_bridge_width 0.30))
     (polygon (pts {agnd_pts_str}))
   )
   (zone (net {NET_IDX['DGND']}) (net_name "DGND") (layer "B.Cu") (uuid "{_uid()}")
     (hatch edge 0.5)
     (priority 0)
-    (connect_pads (clearance 0.25))
-    (min_thickness 0.25)
-    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.4))
+    (connect_pads (clearance 0.22))
+    (min_thickness 0.20)
+    (fill yes (thermal_gap 0.25) (thermal_bridge_width 0.30))
     (polygon (pts {dgnd_pts_str}))
   )"""
 
